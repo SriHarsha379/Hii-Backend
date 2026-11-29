@@ -1,4 +1,4 @@
-import { Venue, Category } from "../../model/index.js";
+import { Venue, Category, VenueLike } from "../../model/index.js";
 import apiResponse from "../../utility/apiResponse.js";
 import messages from "../../utility/messages.js";
 import { manageableVendorIds, ownershipFilter, isMainAdmin } from "../../utility/adminScope.js";
@@ -381,7 +381,19 @@ const getAllVenues = async (req, res) => {
 
     const venues = await Venue.find(query).populate("category_ids", "category_name").populate("city_id", "city_name");
 
-    return apiResponse.ok(res, venues, "Success");
+    // ✅ Add follower counts
+    const venueLikes = await VenueLike.aggregate([
+      { $match: { is_liked: true } },
+      { $group: { _id: '$venue_id', count: { $sum: 1 } } }
+    ]);
+    const likeMap = {};
+    venueLikes.forEach(l => { likeMap[String(l._id)] = l.count; });
+    const venuesWithFollowers = venues.map(v => ({
+      ...v.toObject(),
+      follower_count: likeMap[String(v._id)] || 0
+    }));
+
+    return apiResponse.ok(res, venuesWithFollowers, "Success");
   } catch (error) {
     return apiResponse.serverError(res, "Server error", error.message);
   }
