@@ -735,9 +735,22 @@ const dashboardCountsVendor = async (req, res) => {
   }
 };
 
+const getPendingOrganisers = async (req, res) => {
+  try {
+    const pending = await Admin.find({
+      role: { $in: ['CLUB_ADMIN', 'EVENT_ADMIN'] },
+      is_deleted: { $ne: true }
+    }).select('-password').sort({ createdAt: -1 });
+    return apiResponse.ok(res, pending, 'Pending organisers fetched');
+  } catch (err) {
+    return apiResponse.serverError(res, 'Server error', err.message);
+  }
+};
+
 export default {
   loginAdmin,
   registerOrganiser,
+  getPendingOrganisers,
   verifyTwoFactorLogin,
   beginSetupTwoFactor,
   confirmSetupTwoFactor,

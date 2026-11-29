@@ -22,6 +22,7 @@ route
     .put('/update', adminauth, upload.single("profile_image"), authController.updateAdminProfile)
     // Get admin details
     .get("/getDetails", adminauth, authController.getAdminDetails)
+    .get("/pending-organisers", adminauth, authController.getPendingOrganisers)
     // Change password
     .put("/change-password", adminauth, validate(changePasswordSchema), authController.changePassword)
     // Forget password - send email
