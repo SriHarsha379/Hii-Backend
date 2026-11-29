@@ -735,6 +735,29 @@ const dashboardCountsVendor = async (req, res) => {
   }
 };
 
+const approveOrganiser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const admin = await Admin.findByIdAndUpdate(id, { is_active: true }, { new: true }).select('-password');
+    if (!admin) return apiResponse.notFoundResponse(res, 'Organiser not found');
+    return apiResponse.ok(res, admin, 'Organiser approved');
+  } catch (err) {
+    return apiResponse.serverError(res, 'Server error', err.message);
+  }
+};
+
+const rejectOrganiser = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { reason } = req.body;
+    const admin = await Admin.findByIdAndUpdate(id, { is_active: false, is_deleted: true }, { new: true }).select('-password');
+    if (!admin) return apiResponse.notFoundResponse(res, 'Organiser not found');
+    return apiResponse.ok(res, admin, 'Organiser rejected');
+  } catch (err) {
+    return apiResponse.serverError(res, 'Server error', err.message);
+  }
+};
+
 const getPendingOrganisers = async (req, res) => {
   try {
     const pending = await Admin.find({
@@ -751,6 +774,8 @@ export default {
   loginAdmin,
   registerOrganiser,
   getPendingOrganisers,
+  approveOrganiser,
+  rejectOrganiser,
   verifyTwoFactorLogin,
   beginSetupTwoFactor,
   confirmSetupTwoFactor,

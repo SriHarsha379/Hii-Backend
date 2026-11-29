@@ -23,6 +23,8 @@ route
     // Get admin details
     .get("/getDetails", adminauth, authController.getAdminDetails)
     .get("/pending-organisers", adminauth, authController.getPendingOrganisers)
+    .post("/approve-organiser/:id", adminauth, authController.approveOrganiser)
+    .post("/reject-organiser/:id", adminauth, authController.rejectOrganiser)
     // Change password
     .put("/change-password", adminauth, validate(changePasswordSchema), authController.changePassword)
     // Forget password - send email
