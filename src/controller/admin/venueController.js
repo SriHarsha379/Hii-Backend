@@ -70,7 +70,10 @@ const createVenue = async (req, res) => {
       bill_discount_percentage,
       open_days,
       terms_and_conditions,
-      capacity
+      capacity,
+      contact_email,
+      contact_number,
+      landline_number
     } = req.body;
 
     // ✅ Point 1 — Check for duplicate venue by name + address
