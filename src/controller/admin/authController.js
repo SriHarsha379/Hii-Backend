@@ -762,7 +762,8 @@ const getPendingOrganisers = async (req, res) => {
   try {
     const pending = await Admin.find({
       role: { $in: ['CLUB_ADMIN', 'EVENT_ADMIN'] },
-      is_deleted: { $ne: true }
+      is_deleted: { $ne: true },
+      is_active: { $ne: true }
     }).select('-password').sort({ createdAt: -1 });
     return apiResponse.ok(res, pending, 'Pending organisers fetched');
   } catch (err) {
