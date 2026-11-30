@@ -393,6 +393,12 @@ const getAllVenues = async (req, res) => {
 
     const venues = await Venue.find(query).populate("category_ids", "category_name").populate("city_id", "city_name");
 
+    // ✅ Add admin contact details to venues
+    const { Admin } = await import('../../model/index.js').then(m => m);
+    const admins = await Admin.find({ role: { $in: ['CLUB_ADMIN', 'EVENT_ADMIN'] }, is_deleted: { $ne: true } }).select('name email organisation').lean();
+    const adminMap = {};
+    admins.forEach(a => { if (a.organisation) adminMap[a.organisation.toLowerCase()] = a; });
+
     // ✅ Add follower counts
     const venueLikes = await VenueLike.aggregate([
       { $match: { is_liked: true } },
@@ -400,10 +406,15 @@ const getAllVenues = async (req, res) => {
     ]);
     const likeMap = {};
     venueLikes.forEach(l => { likeMap[String(l._id)] = l.count; });
-    const venuesWithFollowers = venues.map(v => ({
-      ...v.toObject(),
-      follower_count: likeMap[String(v._id)] || 0
-    }));
+    const venuesWithFollowers = venues.map(v => {
+      const admin = adminMap[v.venue_name?.toLowerCase() || ''];
+      return {
+        ...v.toObject(),
+        follower_count: likeMap[String(v._id)] || 0,
+        contact_email: v.contact_email || admin?.email || '',
+        contact_number: v.contact_number || '',
+      };
+    });
 
     return apiResponse.ok(res, venuesWithFollowers, "Success");
   } catch (error) {
