@@ -29,6 +29,10 @@ import mongoose from "mongoose";const adminSchema = new mongoose.Schema(
       ],
       default: "NORMAL_ADMIN",
     },
+    phone_number: {
+      type: String,
+      default: ''
+    },
     organisation: {
       type: String,
       default: "",

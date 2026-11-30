@@ -107,7 +107,7 @@ return apiResponse.ok(
 // Super-Admin-invited path, just without needing an invite first.
 const registerOrganiser = async (req, res) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password, role, phone_number } = req.body;
 
     if (!name || !email || !password || !role) {
       return apiResponse.badRequest(res, "Name, email, password, and role are required");
@@ -146,6 +146,7 @@ const registerOrganiser = async (req, res) => {
       email: cleanEmail,
       password: hashedPassword,
       role,
+      phone_number: phone_number || '',
       // ✅ CLUB_ADMIN and EVENT_ADMIN need SA approval before they can log in
       is_active: !['CLUB_ADMIN', 'EVENT_ADMIN'].includes(role),
     });
