@@ -32,6 +32,9 @@ const VenueSchema = new mongoose.Schema(
 
     about: { type: String, default: "" },
     capacity: { type: Number, default: null },
+  contact_email: { type: String, default: '' },
+  contact_number: { type: String, default: '' },
+  landline_number: { type: String, default: '' },
     gallery_images: [{ type: String }],
 
     // Remove open_hours (commented out)

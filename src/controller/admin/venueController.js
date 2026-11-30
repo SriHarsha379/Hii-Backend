@@ -183,6 +183,9 @@ const createVenue = async (req, res) => {
       bill_discount_percentage: finalBillDiscount,
       terms_and_conditions: parsedTerms,
       capacity: capacity ? parseInt(capacity) : null,
+      contact_email: contact_email || '',
+      contact_number: contact_number || '',
+      landline_number: landline_number || '',
       is_verified: isSuperAdmin,
       is_active: isSuperAdmin
     });
