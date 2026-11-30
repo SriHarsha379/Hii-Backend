@@ -412,7 +412,7 @@ const getAllVenues = async (req, res) => {
         ...v.toObject(),
         follower_count: likeMap[String(v._id)] || 0,
         contact_email: v.contact_email || admin?.email || '',
-        contact_number: v.contact_number || '',
+        contact_number: v.contact_number || admin?.phone_number || '',
       };
     });
 
