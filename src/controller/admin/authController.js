@@ -740,6 +740,20 @@ const approveOrganiser = async (req, res) => {
     const { id } = req.params;
     const admin = await Admin.findByIdAndUpdate(id, { is_active: true }, { new: true }).select('-password');
     if (!admin) return apiResponse.notFoundResponse(res, 'Organiser not found');
+    // Send approval email
+    try {
+      await sendmail.sendMail(
+        admin.email,
+        'Your Hii App Account Has Been Approved!',
+        `<div style="font-family:Arial,sans-serif;padding:30px;background:#0A0A0F;color:#fff;border-radius:10px;">
+          <h2 style="color:#FF1E8E;">🎉 Account Approved!</h2>
+          <p>Hi <strong>${admin.name}</strong>,</p>
+          <p>Your organiser account has been approved by the Super Admin. You can now log in to your dashboard.</p>
+          <a href="https://hii.life/app/admin" style="display:inline-block;padding:12px 25px;background:#FF1E8E;color:#fff;text-decoration:none;border-radius:8px;margin-top:15px;">Login to Dashboard</a>
+          <p style="margin-top:20px;color:#aaa;">Regards,<br/>Hii App Team</p>
+        </div>`
+      );
+    } catch(e) {}
     return apiResponse.ok(res, admin, 'Organiser approved');
   } catch (err) {
     return apiResponse.serverError(res, 'Server error', err.message);
@@ -752,6 +766,21 @@ const rejectOrganiser = async (req, res) => {
     const { reason } = req.body;
     const admin = await Admin.findByIdAndUpdate(id, { is_active: false, is_deleted: true }, { new: true }).select('-password');
     if (!admin) return apiResponse.notFoundResponse(res, 'Organiser not found');
+    // Send rejection email
+    try {
+      await sendmail.sendMail(
+        admin.email,
+        'Your Hii App Account Request Has Been Rejected',
+        `<div style="font-family:Arial,sans-serif;padding:30px;background:#0A0A0F;color:#fff;border-radius:10px;">
+          <h2 style="color:#FF1E8E;">Account Request Update</h2>
+          <p>Hi <strong>${admin.name}</strong>,</p>
+          <p>Unfortunately, your organiser account request has been rejected.</p>
+          ${reason ? `<p><strong>Reason:</strong> ${reason}</p>` : ''}
+          <p>If you have any questions, please contact support.</p>
+          <p style="margin-top:20px;color:#aaa;">Regards,<br/>Hii App Team</p>
+        </div>`
+      );
+    } catch(e) {}
     return apiResponse.ok(res, admin, 'Organiser rejected');
   } catch (err) {
     return apiResponse.serverError(res, 'Server error', err.message);
