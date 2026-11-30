@@ -86,6 +86,7 @@ const VenueSchema = new mongoose.Schema(
     }],
 
     is_active: { type: Boolean, default: true },
+  is_verified: { type: Boolean, default: false },
     is_deleted: { type: Boolean, default: false },
 
     // Featured Clubs/Venues — mirrors the Event model's featured pattern.
