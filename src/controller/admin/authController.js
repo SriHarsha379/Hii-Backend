@@ -744,7 +744,7 @@ const approveOrganiser = async (req, res) => {
     try {
       await sendmail.sendMail(
         admin.email,
-        '🎉 Your Hii App Account Has Been Approved!',
+        'Your Hii App Account Has Been Approved - Hii App',
         `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
         <body style="margin:0;padding:0;background:#0A0A0F;font-family:Arial,sans-serif;">
         <table width="100%" cellpadding="0" cellspacing="0" style="background:#0A0A0F;padding:40px 0;">
@@ -789,7 +789,7 @@ const approveOrganiser = async (req, res) => {
         </table>
         </body></html>`
       );
-    } catch(e) {}
+    } catch(e) { console.error("Email error:", e.message); }
     return apiResponse.ok(res, admin, 'Organiser approved');
   } catch (err) {
     return apiResponse.serverError(res, 'Server error', err.message);
@@ -839,7 +839,7 @@ const rejectOrganiser = async (req, res) => {
         </table>
         </body></html>`
       );
-    } catch(e) {}
+    } catch(e) { console.error("Email error:", e.message); }
     return apiResponse.ok(res, admin, 'Organiser rejected');
   } catch (err) {
     return apiResponse.serverError(res, 'Server error', err.message);
