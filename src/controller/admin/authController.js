@@ -744,14 +744,50 @@ const approveOrganiser = async (req, res) => {
     try {
       await sendmail.sendMail(
         admin.email,
-        'Your Hii App Account Has Been Approved!',
-        `<div style="font-family:Arial,sans-serif;padding:30px;background:#0A0A0F;color:#fff;border-radius:10px;">
-          <h2 style="color:#FF1E8E;">🎉 Account Approved!</h2>
-          <p>Hi <strong>${admin.name}</strong>,</p>
-          <p>Your organiser account has been approved by the Super Admin. You can now log in to your dashboard.</p>
-          <a href="https://hii.life/app/admin" style="display:inline-block;padding:12px 25px;background:#FF1E8E;color:#fff;text-decoration:none;border-radius:8px;margin-top:15px;">Login to Dashboard</a>
-          <p style="margin-top:20px;color:#aaa;">Regards,<br/>Hii App Team</p>
-        </div>`
+        '🎉 Your Hii App Account Has Been Approved!',
+        `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+        <body style="margin:0;padding:0;background:#0A0A0F;font-family:Arial,sans-serif;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="background:#0A0A0F;padding:40px 0;">
+          <tr><td align="center">
+            <table width="600" cellpadding="0" cellspacing="0" style="background:#111118;border-radius:16px;overflow:hidden;border:1px solid #222230;">
+              <!-- Header -->
+              <tr><td style="background:linear-gradient(135deg,#FF1E8E,#9B1FFF);padding:40px 40px 60px;text-align:center;">
+                <img src="https://hii.life/app/server/uploads/hii_dark_logo.png" width="80" style="margin-bottom:20px;" />
+                <h1 style="color:#fff;margin:0;font-size:28px;font-weight:900;letter-spacing:2px;">HII APP</h1>
+                <p style="color:rgba(255,255,255,0.8);margin:8px 0 0;font-size:14px;letter-spacing:1px;">ADMIN DASHBOARD</p>
+              </td></tr>
+              <!-- Badge -->
+              <tr><td align="center" style="margin-top:-25px;padding:0 40px;">
+                <div style="background:#111118;border:2px solid #FF1E8E;border-radius:50px;padding:12px 30px;display:inline-block;margin-top:-25px;">
+                  <span style="color:#FF1E8E;font-size:16px;font-weight:900;letter-spacing:2px;">✓ APPROVED</span>
+                </div>
+              </td></tr>
+              <!-- Content -->
+              <tr><td style="padding:40px;">
+                <h2 style="color:#fff;font-size:22px;margin:20px 0 10px;">Hey ${admin.name}! 🎉</h2>
+                <p style="color:#aaa;font-size:15px;line-height:1.7;margin:0 0 25px;">
+                  Great news! Your organiser account on <strong style="color:#fff;">Hii App</strong> has been approved by our Super Admin. You now have full access to your club dashboard.
+                </p>
+                <div style="background:#1A1A25;border-radius:12px;padding:20px;margin:25px 0;border-left:4px solid #FF1E8E;">
+                  <p style="color:#aaa;margin:0 0 8px;font-size:12px;letter-spacing:1px;text-transform:uppercase;">Account Details</p>
+                  <p style="color:#fff;margin:0;font-size:14px;"><strong>Name:</strong> ${admin.name}</p>
+                  <p style="color:#fff;margin:8px 0 0;font-size:14px;"><strong>Email:</strong> ${admin.email}</p>
+                  <p style="color:#fff;margin:8px 0 0;font-size:14px;"><strong>Role:</strong> ${admin.role === 'CLUB_ADMIN' ? 'Club Owner' : 'Event Organiser'}</p>
+                </div>
+                <p style="color:#aaa;font-size:14px;line-height:1.7;">You can now log in to your dashboard and start managing your club, adding events, and more!</p>
+                <div style="text-align:center;margin:35px 0;">
+                  <a href="https://hii.life/app/admin" style="display:inline-block;background:linear-gradient(135deg,#FF1E8E,#9B1FFF);color:#fff;text-decoration:none;padding:16px 40px;border-radius:50px;font-size:15px;font-weight:900;letter-spacing:1px;">LOGIN TO DASHBOARD →</a>
+                </div>
+              </td></tr>
+              <!-- Footer -->
+              <tr><td style="background:#0A0A0F;padding:25px 40px;border-top:1px solid #222230;text-align:center;">
+                <p style="color:#555;font-size:12px;margin:0;">© ${new Date().getFullYear()} Hii App. All rights reserved.</p>
+                <p style="color:#555;font-size:12px;margin:8px 0 0;">This email was sent to ${admin.email}</p>
+              </td></tr>
+            </table>
+          </td></tr>
+        </table>
+        </body></html>`
       );
     } catch(e) {}
     return apiResponse.ok(res, admin, 'Organiser approved');
@@ -770,15 +806,38 @@ const rejectOrganiser = async (req, res) => {
     try {
       await sendmail.sendMail(
         admin.email,
-        'Your Hii App Account Request Has Been Rejected',
-        `<div style="font-family:Arial,sans-serif;padding:30px;background:#0A0A0F;color:#fff;border-radius:10px;">
-          <h2 style="color:#FF1E8E;">Account Request Update</h2>
-          <p>Hi <strong>${admin.name}</strong>,</p>
-          <p>Unfortunately, your organiser account request has been rejected.</p>
-          ${reason ? `<p><strong>Reason:</strong> ${reason}</p>` : ''}
-          <p>If you have any questions, please contact support.</p>
-          <p style="margin-top:20px;color:#aaa;">Regards,<br/>Hii App Team</p>
-        </div>`
+        'Update on Your Hii App Account Request',
+        `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+        <body style="margin:0;padding:0;background:#0A0A0F;font-family:Arial,sans-serif;">
+        <table width="100%" cellpadding="0" cellspacing="0" style="background:#0A0A0F;padding:40px 0;">
+          <tr><td align="center">
+            <table width="600" cellpadding="0" cellspacing="0" style="background:#111118;border-radius:16px;overflow:hidden;border:1px solid #222230;">
+              <tr><td style="background:linear-gradient(135deg,#1a1a2e,#222230);padding:40px;text-align:center;">
+                <img src="https://hii.life/app/server/uploads/hii_dark_logo.png" width="80" style="margin-bottom:20px;" />
+                <h1 style="color:#fff;margin:0;font-size:28px;font-weight:900;letter-spacing:2px;">HII APP</h1>
+                <p style="color:rgba(255,255,255,0.5);margin:8px 0 0;font-size:14px;">ACCOUNT UPDATE</p>
+              </td></tr>
+              <tr><td style="padding:40px;">
+                <h2 style="color:#fff;font-size:22px;margin:0 0 15px;">Hi ${admin.name},</h2>
+                <p style="color:#aaa;font-size:15px;line-height:1.7;margin:0 0 25px;">
+                  Thank you for your interest in joining Hii App as an organiser. After reviewing your application, we were unable to approve your account at this time.
+                </p>
+                ${reason ? `<div style="background:#1A1A25;border-radius:12px;padding:20px;margin:25px 0;border-left:4px solid #FF4444;">
+                  <p style="color:#aaa;margin:0 0 8px;font-size:12px;letter-spacing:1px;text-transform:uppercase;">Reason</p>
+                  <p style="color:#fff;margin:0;font-size:14px;">${reason}</p>
+                </div>` : ''}
+                <p style="color:#aaa;font-size:14px;line-height:1.7;">If you believe this was a mistake or have additional information to provide, please reach out to our support team.</p>
+                <div style="text-align:center;margin:35px 0;">
+                  <a href="mailto:support@hii.life" style="display:inline-block;background:#1A1A25;border:1px solid #333;color:#fff;text-decoration:none;padding:16px 40px;border-radius:50px;font-size:15px;font-weight:900;letter-spacing:1px;">CONTACT SUPPORT →</a>
+                </div>
+              </td></tr>
+              <tr><td style="background:#0A0A0F;padding:25px 40px;border-top:1px solid #222230;text-align:center;">
+                <p style="color:#555;font-size:12px;margin:0;">© ${new Date().getFullYear()} Hii App. All rights reserved.</p>
+              </td></tr>
+            </table>
+          </td></tr>
+        </table>
+        </body></html>`
       );
     } catch(e) {}
     return apiResponse.ok(res, admin, 'Organiser rejected');
