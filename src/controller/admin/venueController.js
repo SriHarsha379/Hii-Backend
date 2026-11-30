@@ -338,7 +338,10 @@ const updateVenue = async (req, res) => {
       terms_and_conditions:
         parsedTerms !== undefined
           ? parsedTerms
-          : venueExists.terms_and_conditions
+          : venueExists.terms_and_conditions,
+      contact_email: contact_email !== undefined ? contact_email : venueExists.contact_email,
+      contact_number: contact_number !== undefined ? contact_number : venueExists.contact_number,
+      landline_number: landline_number !== undefined ? landline_number : venueExists.landline_number
     };
 
     /* ================= IMAGE ================= */
