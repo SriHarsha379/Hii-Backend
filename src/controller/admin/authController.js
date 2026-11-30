@@ -742,16 +742,20 @@ const approveOrganiser = async (req, res) => {
     const { id } = req.params;
     const admin = await Admin.findByIdAndUpdate(id, { is_active: true }, { new: true }).select('-password');
     if (!admin) return apiResponse.notFoundResponse(res, 'Organiser not found');
-    // ✅ Also verify the vendor linked to this admin (matched by organisation name)
+    // ✅ Also verify the vendor + venue linked to this admin
     try {
-      const { Vendor } = await import('../../model/index.js');
+      const { Vendor, Venue } = await import('../../model/index.js');
       if (admin.organisation) {
         await Vendor.findOneAndUpdate(
           { name: admin.organisation, is_deleted: { $ne: true } },
           { is_verified: true }
         );
+        await Venue.updateMany(
+          { venue_name: admin.organisation, is_deleted: { $ne: true } },
+          { is_verified: true, is_active: true }
+        );
       }
-    } catch(ve) {}
+    } catch(ve) { console.error('Vendor/Venue verify error:', ve.message); }
     // Send approval email
     try {
       await sendmail.sendMail(
