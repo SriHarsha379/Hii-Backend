@@ -757,6 +757,7 @@ const getFeaturedEvents = async (req, res) => {
       $or: [{ featured_until: null }, { featured_until: { $gte: new Date() } }],
     })
       .populate("category_ids", "category_name")
+      .populate("city_id", "city_name")
       .sort({ featured_until: 1 });
 
     return apiResponse.ok(res, events, "Featured events fetched successfully");
