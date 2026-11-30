@@ -139,6 +139,8 @@ const registerOrganiser = async (req, res) => {
       email: cleanEmail,
       password: hashedPassword,
       role,
+      // ✅ CLUB_ADMIN and EVENT_ADMIN need SA approval before they can log in
+      is_active: !['CLUB_ADMIN', 'EVENT_ADMIN'].includes(role),
     });
 
     const token = jwtt.generateToken(admin._id, "admin");
