@@ -601,7 +601,20 @@ const getAllEvents = async (req, res) => {
       .populate("city_id", "city_name")
       .sort({ createdAt: -1 });
 
-    return apiResponse.ok(res, events, "Success");
+    // ✅ Add follower counts from EventLike
+    const { EventLike } = await import('../../model/index.js').then(m => m);
+    const eventLikes = await EventLike.aggregate([
+      { $match: { is_liked: true } },
+      { $group: { _id: '$event_id', count: { $sum: 1 } } }
+    ]);
+    const likeMap = {};
+    eventLikes.forEach(l => { likeMap[String(l._id)] = l.count; });
+    const eventsWithFollowers = events.map(e => ({
+      ...e.toObject(),
+      follower_count: likeMap[String(e._id)] || 0
+    }));
+
+    return apiResponse.ok(res, eventsWithFollowers, "Success");
   } catch (error) {
     return apiResponse.serverError(res, "Server error", error.message);
   }
