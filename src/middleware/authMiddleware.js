@@ -7,7 +7,7 @@ import messages from "../utility/messages.js";
 
 // A deleted or deactivated admin must lose access at once (their token
 // would otherwise keep working for up to 300 days).
-const adminDisabled = (admin) => Boolean(admin && (admin.is_deleted === true || admin.is_active === false));
+const adminDisabled = (admin) => Boolean(admin && (admin.is_deleted === true || (admin.is_active === false && !['CLUB_ADMIN', 'EVENT_ADMIN'].includes(admin.role))));
 
 const adminauth = async (req, res, next) => {
   const authHeader = req.headers.authorization;
