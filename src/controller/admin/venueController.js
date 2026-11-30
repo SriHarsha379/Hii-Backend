@@ -225,7 +225,10 @@ const updateVenue = async (req, res) => {
       gallery_images: gallery_images_from_body,
       existing_gallery_images,
       capacity,
-      terms_and_conditions
+      terms_and_conditions,
+      contact_email,
+      contact_number,
+      landline_number
     } = req.body;
 
     // Vendors can only edit their own venue; admins can edit any venue.
