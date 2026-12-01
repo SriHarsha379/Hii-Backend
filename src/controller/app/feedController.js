@@ -218,22 +218,59 @@ const getHomeData = async (req, res) => {
         ...rejectedUserIds
       ]);
 
-      /* ===== FETCH USERS ===== */
+      /* ===== FETCH CURRENT USER PREFERENCES ===== */
+      const currentUser = await User.findById(userId)
+        .select("interested_in city_id music_genre gender")
+        .lean();
 
-      const users = await User.find({
+      /* ===== BUILD SMART FILTER ===== */
+      const memberFilter = {
         is_deleted: false,
         is_active: true,
         is_profile_completed: true,
-        my_visibility: { $ne: false }, // respect "hide my profile"
+        my_visibility: { $ne: false },
         _id: {
           $ne: userId,
           $nin: Array.from(excludedUserIds)
         }
-      })
+      };
+
+      // ✅ Gender filter — show users matching interested_in
+      if (currentUser?.interested_in && currentUser.interested_in !== 'everyone') {
+        memberFilter.gender = currentUser.interested_in;
+      }
+
+      // ✅ City filter — show users in same city first (soft filter)
+      if (currentUser?.city_id) {
+        memberFilter.city_id = currentUser.city_id;
+      }
+
+      /* ===== FETCH USERS ===== */
+      let users = await User.find(memberFilter)
         .populate("city_id", "city_name")
         .populate("music_genre", "name")
         .sort({ createdAt: -1 })
         .lean();
+
+      // ✅ If city filter returns too few results, fall back to all cities
+      if (users.length < 5) {
+        delete memberFilter.city_id;
+        users = await User.find(memberFilter)
+          .populate("city_id", "city_name")
+          .populate("music_genre", "name")
+          .sort({ createdAt: -1 })
+          .lean();
+      }
+
+      // ✅ Music genre matching — sort users with matching genres to top
+      if (currentUser?.music_genre?.length > 0) {
+        const myGenreIds = currentUser.music_genre.map(g => g.toString());
+        users.sort((a, b) => {
+          const aMatch = (a.music_genre || []).filter(g => myGenreIds.includes(g._id?.toString())).length;
+          const bMatch = (b.music_genre || []).filter(g => myGenreIds.includes(g._id?.toString())).length;
+          return bMatch - aMatch;
+        });
+      }
 
       const totalRecords = users.length;
       const totalPages = Math.ceil(totalRecords / limits);
