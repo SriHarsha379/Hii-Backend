@@ -169,6 +169,12 @@ const getEventDetail = async (req, res) => {
                 list: tickets
             },
 
+            /* ===== RECURRING ===== */
+            is_recurring: event.is_recurring || false,
+            recurrence_frequency: event.recurrence_frequency || '',
+            recurrence_days: event.recurrence_days || [],
+            ticketing_link: event.ticketing_link || '',
+
             /* ===== LIKES ===== */
             total_likes: totalLikes,
             is_liked: !!userLike
