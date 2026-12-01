@@ -220,8 +220,46 @@ const getHomeData = async (req, res) => {
 
       /* ===== FETCH CURRENT USER PREFERENCES ===== */
       const currentUser = await User.findById(userId)
-        .select("interested_in city_id music_genre gender")
+        .select("interested_in city_id music_genre custom_music_genres custom_vibes interests gender")
         .lean();
+
+      /* ===== COMPATIBILITY SCORE HELPER ===== */
+      const calcCompatibility = (currentUser, otherUser) => {
+        let score = 0;
+
+        // Music genre match — 40 points
+        const myGenreIds = (currentUser.music_genre || []).map(g => g.toString());
+        const otherGenreIds = (otherUser.music_genre || []).map(g => g._id?.toString() || g.toString());
+        const myCustomGenres = (currentUser.custom_music_genres || []).map(g => g.toLowerCase());
+        const otherCustomGenres = (otherUser.custom_music_genres || []).map(g => g.toLowerCase());
+        const genreMatches = otherGenreIds.filter(g => myGenreIds.includes(g)).length;
+        const customGenreMatches = otherCustomGenres.filter(g => myCustomGenres.includes(g)).length;
+        const totalGenres = Math.max(myGenreIds.length + myCustomGenres.length, 1);
+        score += Math.min(40, Math.round(((genreMatches + customGenreMatches) / totalGenres) * 40));
+
+        // City match — 30 points
+        if (currentUser.city_id && otherUser.city_id) {
+          if (currentUser.city_id.toString() === otherUser.city_id._id?.toString()) {
+            score += 30;
+          }
+        }
+
+        // Vibes match — 20 points
+        const myVibes = (currentUser.custom_vibes || []).map(v => v.toLowerCase());
+        const otherVibes = (otherUser.custom_vibes || []).map(v => v.toLowerCase());
+        const vibeMatches = otherVibes.filter(v => myVibes.includes(v)).length;
+        const totalVibes = Math.max(myVibes.length, 1);
+        score += Math.min(20, Math.round((vibeMatches / totalVibes) * 20));
+
+        // Interests match — 10 points
+        const myInterests = (currentUser.interests || []).map(i => i.toLowerCase());
+        const otherInterests = (otherUser.interests || []).map(i => i.toLowerCase());
+        const interestMatches = otherInterests.filter(i => myInterests.includes(i)).length;
+        const totalInterests = Math.max(myInterests.length, 1);
+        score += Math.min(10, Math.round((interestMatches / totalInterests) * 10));
+
+        return Math.min(100, score);
+      };
 
       /* ===== BUILD SMART FILTER ===== */
       const memberFilter = {
@@ -284,13 +322,15 @@ const getHomeData = async (req, res) => {
           ...(u.custom_music_genres || [])
         ];
 
+        const compatibility = currentUser ? calcCompatibility(currentUser, u) : 0;
         return {
           _id: u._id,
           name: u.name,
           profile_image: u.profile_image,
           bio: u.bio,
           music_genres: musicGenres,
-          distance_km: u.city_id?.city_name || null
+          distance_km: u.city_id?.city_name || null,
+          compatibility_score: compatibility
         };
       });
 
