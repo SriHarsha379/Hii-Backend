@@ -32,6 +32,10 @@ const AdSchema = new mongoose.Schema(
             type: String,
             default: null,
         },
+        target_city: {
+            type: String,
+            default: 'ALL',
+        },
         start_date: {
             type: Date,
             default: null,

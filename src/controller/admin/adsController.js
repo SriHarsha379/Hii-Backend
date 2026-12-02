@@ -6,7 +6,7 @@ import logActivity from "../../utility/activityLogger.js";
 /* ================= CREATE AD ================= */
 const createAd = async (req, res) => {
     try {
-        const { expiry_date, start_date, link_url, video_width, video_height, ad_name } = req.body;
+        const { expiry_date, start_date, link_url, video_width, video_height, ad_name, target_city } = req.body;
         const ad_image = req.files?.ad_image?.[0]?.filename;
         const ad_video = req.files?.ad_video?.[0]?.filename;
 
@@ -37,7 +37,8 @@ const createAd = async (req, res) => {
             link_url: link_url || null,
             expiry_date: expiry_date || null,
             start_date: start_date || null,
-            ad_name: ad_name || null
+            ad_name: ad_name || null,
+            target_city: target_city || 'ALL'
         });
 
         await ad.save();
@@ -69,7 +70,7 @@ const getAds = async (req, res) => {
 const updateAd = async (req, res) => {
     try {
         const { id } = req.params;
-        const { expiry_date, start_date, link_url, video_width, video_height, ad_name } = req.body;
+        const { expiry_date, start_date, link_url, video_width, video_height, ad_name, target_city } = req.body;
 
         const ad_image = req.files?.ad_image?.[0]?.filename;
         const ad_video = req.files?.ad_video?.[0]?.filename;
@@ -125,6 +126,10 @@ const updateAd = async (req, res) => {
             ad.start_date = start_date || null;
         }
 
+        if (target_city !== undefined) {
+            ad.target_city = target_city || 'ALL';
+        }
+
         await ad.save();
 
         await logActivity(req, { action: "UPDATE", resource: "Ad", resource_id: ad._id, details: "Updated ad" });
@@ -170,7 +175,7 @@ const deleteAd = async (req, res) => {
 const getAdStats = async (req, res) => {
     try {
         const ads = await Ads.find({ is_deleted: false })
-            .select("ad_image link_url expiry_date impressions_count clicks_count last_impression_at last_click_at createdAt")
+            .select("ad_image ad_video ad_name link_url expiry_date start_date target_city impressions_count clicks_count last_impression_at last_click_at createdAt")
             .sort({ impressions_count: -1 });
 
         const totals = ads.reduce(
