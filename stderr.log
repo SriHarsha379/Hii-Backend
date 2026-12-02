@@ -253,3 +253,43 @@ Error
     at hooks (/home/hiilife/nodevenv/public_html/app/server/20/lib/node_modules/moment/moment.js:16:29)
     at file:///home/hiilife/public_html/app/server/src/controller/admin/genreController.js:74:18
     at Array.map (<anonymous>)
+API key should be set when using the Gemini API.
+API key should be set when using the Gemini API.
+API key should be set when using the Gemini API.
+API key should be set when using the Gemini API.
+API key should be set when using the Gemini API.
+API key should be set when using the Gemini API.
+API key should be set when using the Gemini API.
+API key should be set when using the Gemini API.
+Deprecation warning: value provided is not in a recognized RFC2822 or ISO format. moment construction falls back to js Date(), which is not reliable across all browsers and versions. Non RFC2822/ISO date formats are discouraged. Please refer to http://momentjs.com/guides/#/warnings/js-date/ for more info.
+Arguments: 
+[0] _isAMomentObject: true, _isUTC: false, _useUTC: false, _l: undefined, _i: Aug 13 2026, 09:43 PM, _f: undefined, _strict: undefined, _locale: [object Object]
+Error
+    at Function.createFromInputFallback (/home/hiilife/nodevenv/public_html/app/server/20/lib/node_modules/moment/moment.js:324:25)
+    at configFromString (/home/hiilife/nodevenv/public_html/app/server/20/lib/node_modules/moment/moment.js:2613:19)
+    at configFromInput (/home/hiilife/nodevenv/public_html/app/server/20/lib/node_modules/moment/moment.js:3056:13)
+    at prepareConfig (/home/hiilife/nodevenv/public_html/app/server/20/lib/node_modules/moment/moment.js:3039:13)
+    at createFromConfig (/home/hiilife/nodevenv/public_html/app/server/20/lib/node_modules/moment/moment.js:3006:44)
+    at createLocalOrUTC (/home/hiilife/nodevenv/public_html/app/server/20/lib/node_modules/moment/moment.js:3100:16)
+    at createLocal (/home/hiilife/nodevenv/public_html/app/server/20/lib/node_modules/moment/moment.js:3104:16)
+    at hooks (/home/hiilife/nodevenv/public_html/app/server/20/lib/node_modules/moment/moment.js:16:29)
+    at file:///home/hiilife/public_html/app/server/src/controller/admin/genreController.js:74:18
+    at Array.map (<anonymous>)
+API key should be set when using the Gemini API.
+API key should be set when using the Gemini API.
+API key should be set when using the Gemini API.
+API key should be set when using the Gemini API.
+Deprecation warning: value provided is not in a recognized RFC2822 or ISO format. moment construction falls back to js Date(), which is not reliable across all browsers and versions. Non RFC2822/ISO date formats are discouraged. Please refer to http://momentjs.com/guides/#/warnings/js-date/ for more info.
+Arguments: 
+[0] _isAMomentObject: true, _isUTC: false, _useUTC: false, _l: undefined, _i: Aug 13 2026, 09:43 PM, _f: undefined, _strict: undefined, _locale: [object Object]
+Error
+    at Function.createFromInputFallback (/home/hiilife/nodevenv/public_html/app/server/20/lib/node_modules/moment/moment.js:324:25)
+    at configFromString (/home/hiilife/nodevenv/public_html/app/server/20/lib/node_modules/moment/moment.js:2613:19)
+    at configFromInput (/home/hiilife/nodevenv/public_html/app/server/20/lib/node_modules/moment/moment.js:3056:13)
+    at prepareConfig (/home/hiilife/nodevenv/public_html/app/server/20/lib/node_modules/moment/moment.js:3039:13)
+    at createFromConfig (/home/hiilife/nodevenv/public_html/app/server/20/lib/node_modules/moment/moment.js:3006:44)
+    at createLocalOrUTC (/home/hiilife/nodevenv/public_html/app/server/20/lib/node_modules/moment/moment.js:3100:16)
+    at createLocal (/home/hiilife/nodevenv/public_html/app/server/20/lib/node_modules/moment/moment.js:3104:16)
+    at hooks (/home/hiilife/nodevenv/public_html/app/server/20/lib/node_modules/moment/moment.js:16:29)
+    at file:///home/hiilife/public_html/app/server/src/controller/admin/genreController.js:74:18
+    at Array.map (<anonymous>)

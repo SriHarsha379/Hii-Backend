@@ -34,4 +34,6 @@ route
     // dashboard count
     .get("/getDashboardCounts", allowAdminOrVendor, authController.dashboardCounts)
     .get("/getDashboardCountsVendor",vendorauth,authController.dashboardCountsVendor)
+route.delete('/delete_organiser/:id', adminauth, deleteOrganiser);
+
 export default route;
