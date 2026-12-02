@@ -880,16 +880,14 @@ const getPendingOrganisers = async (req, res) => {
 const deleteOrganiser = async (req, res) => {
     try {
         const { id } = req.params;
-        // Try admin collection first
-        const admin = await Admin.findOne({ _id: id, is_deleted: { $ne: true } });
-        if (admin) {
-            await Admin.updateOne({ _id: id }, { $set: { is_deleted: true, is_active: false } });
+        // Hard delete from admin collection
+        const adminResult = await Admin.deleteOne({ _id: id });
+        if (adminResult.deletedCount > 0) {
             return apiResponse.ok(res, {}, 'Organiser deleted successfully');
         }
-        // Try vendor collection
-        const vendor = await Vendor.findOne({ _id: id, is_deleted: { $ne: true } });
-        if (vendor) {
-            await Vendor.updateOne({ _id: id }, { $set: { is_deleted: true, is_active: false } });
+        // Hard delete from vendor collection
+        const vendorResult = await Vendor.deleteOne({ _id: id });
+        if (vendorResult.deletedCount > 0) {
             return apiResponse.ok(res, {}, 'Organiser deleted successfully');
         }
         return apiResponse.notFoundResponse(res, 'Organiser not found');
