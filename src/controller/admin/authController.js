@@ -877,6 +877,18 @@ const getPendingOrganisers = async (req, res) => {
   }
 };
 
+const deleteOrganiser = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const admin = await Admin.findOne({ _id: id, is_deleted: { $ne: true } });
+        if (!admin) return apiResponse.notFoundResponse(res, 'Organiser not found');
+        await Admin.updateOne({ _id: id }, { $set: { is_deleted: true, is_active: false } });
+        return apiResponse.ok(res, {}, 'Organiser deleted successfully');
+    } catch (err) {
+        return apiResponse.serverError(res, messages.SERVER_ERROR, err.message);
+    }
+};
+
 export default {
   loginAdmin,
   registerOrganiser,
@@ -895,16 +907,4 @@ export default {
   dashboardCounts,
   dashboardCountsVendor,
   deleteOrganiser
-};
-
-const deleteOrganiser = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const admin = await Admin.findOne({ _id: id, is_deleted: { $ne: true } });
-        if (!admin) return apiResponse.notFoundResponse(res, 'Organiser not found');
-        await Admin.updateOne({ _id: id }, { $set: { is_deleted: true, is_active: false } });
-        return apiResponse.ok(res, {}, 'Organiser deleted successfully');
-    } catch (err) {
-        return apiResponse.serverError(res, messages.SERVER_ERROR, err.message);
-    }
 };
