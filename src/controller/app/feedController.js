@@ -51,6 +51,11 @@ const getHomeData = async (req, res) => {
             adObj.venue_image = ads[adIndex].ad_image;
           }
 
+          // ✅ Include video if present
+          if (ads[adIndex].ad_video) {
+            adObj.ad_video = ads[adIndex].ad_video;
+          }
+
           result.push(adObj);
 
           // FIXED: was `adIndex++` with no wraparound — patternIndex right
