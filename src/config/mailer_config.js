@@ -5,12 +5,12 @@ dotenv.config();
 
 // ✅ Create transporter with YOUR actual configuration
 const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST || "mail.hii.life",
-  port: parseInt(process.env.SMTP_PORT) || 465,
-  secure: true, // true for 465 (SSL)
+  host: process.env.SMTP_HOST || "smtp.gmail.com",
+  port: parseInt(process.env.SMTP_PORT) || 587,
+  secure: false,
   auth: {
-    user: process.env.SMTP_USER || "support@hii.life",
-    pass: process.env.SMTP_PASS || "ZA3_N9fGSwNuZRIl",
+    user: process.env.SMTP_USER || "hiiapp.life@gmail.com",
+    pass: process.env.SMTP_PASS || "mkkfkuqlfdvehmdy",
   },
   tls: {
     rejectUnauthorized: false,
