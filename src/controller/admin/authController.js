@@ -158,6 +158,7 @@ const registerOrganiser = async (req, res) => {
         name: admin.name,
         role: admin.role,
         organisation: admin.organisation,
+        phone_number: admin.phone_number || '',
         vendorId: null,
       },
       "Account created successfully"
