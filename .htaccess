@@ -1,0 +1,8 @@
+# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION BEGIN
+PassengerAppRoot "/home/hiilife/public_html/app/server"
+PassengerBaseURI "/app/server"
+PassengerNodejs "/home/hiilife/nodevenv/public_html/app/server/20/bin/node"
+PassengerAppType node
+PassengerStartupFile app.js
+# DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION END
+PassengerNodejs /home/hiilife/nodevenv/public_html/app/server/20/bin/node
