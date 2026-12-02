@@ -133,13 +133,6 @@ const registerOrganiser = async (req, res) => {
       return apiResponse.badRequest(res, "An account with this email already exists");
     }
 
-    // ✅ Point 5 fix — verify OTP before creating admin account
-    const { default: vendorOtpController } = await import('./vendorOtpController.js');
-    const isVerified = await vendorOtpController.isEmailVerifiedForRegistration(cleanEmail);
-    if (!isVerified) {
-      return apiResponse.badRequest(res, "Please verify your email with the OTP before completing registration.");
-    }
-
     const hashedPassword = await bcrypt.hash(password, 10);
     const admin = await Admin.create({
       name: name.trim(),
