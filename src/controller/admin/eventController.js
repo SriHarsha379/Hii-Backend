@@ -281,7 +281,9 @@ const createEvent = async (req, res) => {
       faqs: parsedFaqs,
       prohibited_items: parsedProhibitedItems,
 
-      is_active: true,
+      // ✅ EVENT_ADMIN created events require approval
+      is_active: req.user?.role === 'EVENT_ADMIN' || req.user?.role === 'CLUB_ADMIN' ? false : true,
+      status: req.user?.role === 'EVENT_ADMIN' || req.user?.role === 'CLUB_ADMIN' ? 'PENDING' : 'ACTIVE',
       is_deleted: false
     });
 
@@ -779,6 +781,39 @@ const getFeaturedEvents = async (req, res) => {
   }
 };
 
+const getPendingEvents = async (req, res) => {
+    try {
+        const events = await Event.find({ status: 'PENDING', is_deleted: false })
+            .populate('vendor_id', 'name')
+            .populate('category_ids', 'category_name')
+            .sort({ createdAt: -1 })
+            .lean();
+        return apiResponse.ok(res, events, "Pending events fetched");
+    } catch (err) {
+        return apiResponse.serverError(res, "Server error", err.message);
+    }
+};
+
+const approveEvent = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { action } = req.body;
+        const event = await Event.findById(id);
+        if (!event) return apiResponse.notFoundResponse(res, "Event not found");
+        if (action === 'approve') {
+            event.is_active = true;
+            event.status = 'ACTIVE';
+        } else {
+            event.is_active = false;
+            event.status = 'REJECTED';
+        }
+        await event.save();
+        return apiResponse.ok(res, {}, `Event ${action}d successfully`);
+    } catch (err) {
+        return apiResponse.serverError(res, "Server error", err.message);
+    }
+};
+
 export default {
   createEvent,
   getAllEvents,
@@ -788,4 +823,6 @@ export default {
   featureEvent,
   unfeatureEvent,
   getFeaturedEvents,
+  getPendingEvents,
+  approveEvent,
 };
