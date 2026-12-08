@@ -85,6 +85,7 @@ const getClubOverviewStats = async (req, res) => {
     if (!vendor_id) return apiResponse.badRequest(res, "vendor_id is required");
 
     const now = new Date();
+    const since = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000); // last 30 days
 
     const [upcomingEvents, featuredEvents, venue, ticketAgg] = await Promise.all([
       Event.countDocuments({ createdAt: { $gte: since }, vendor_id, is_deleted: false, status: "UPCOMING" }),
