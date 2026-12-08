@@ -42,7 +42,7 @@ route.delete("/delete_event/:id", allowAdminOrVendor, eventController.deleteEven
 route.get("/featured", allowAdminOrVendor, eventController.getFeaturedEvents);
 route.post("/feature/:id", allowAdminOrVendor, eventController.featureEvent);
 route.post("/unfeature/:id", allowAdminOrVendor, eventController.unfeatureEvent);
-route.get("/pending", adminauth, eventController.getPendingEvents);
-route.post("/approve/:id", adminauth, eventController.approveEvent);
+route.get("/pending", allowAdminOrVendor, eventController.getPendingEvents);
+route.post("/approve/:id", allowAdminOrVendor, eventController.approveEvent);
 
 export default route;
