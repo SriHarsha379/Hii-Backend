@@ -628,6 +628,19 @@ const updateVendor = async (req, res) => {
       }
     }
 
+    // Propagate capacity to the linked Venue so Settings edits show everywhere.
+    if (updates.capacity !== undefined) {
+      try {
+        await Venue.updateMany(
+          { vendor_id: updatedVendor._id, is_deleted: { $ne: true } },
+          { $set: { capacity: updates.capacity } },
+          { runValidators: false }
+        );
+      } catch (capErr) {
+        console.warn('[venue capacity sync]', capErr.message);
+      }
+    }
+
     // Keep club admins linked (they're linked by organisation name).
     try {
       if (updatedVendor && previousVendorName && updatedVendor.name !== previousVendorName) {
