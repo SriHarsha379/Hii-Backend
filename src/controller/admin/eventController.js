@@ -64,7 +64,7 @@ const createEvent = async (req, res) => {
 
     /* ================= FILE UPLOADS ================= */
 
-    const venue_image = req.files?.venue_image?.[0]?.filename || "";
+    const venue_image = req.files?.venue_image?.[0]?.filename || "hii_dark_logo.png";
     const gallery_images =
       req.files?.gallery_images?.map((f) => f.filename) || [];
 
