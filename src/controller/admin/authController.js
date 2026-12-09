@@ -756,6 +756,18 @@ const approveOrganiser = async (req, res) => {
           { venue_name: admin.organisation, is_deleted: { $ne: true } },
           { is_verified: true, is_active: true }
         );
+        // Create the venue from vendor data if registration never produced one.
+        const _v = await Vendor.findOne({ name: admin.organisation, is_deleted: { $ne: true } });
+        if (_v && !(await Venue.findOne({ vendor_id: _v._id, is_deleted: { $ne: true } }))) {
+          await Venue.create({
+            vendor_id: _v._id, venue_name: _v.name, venue_image: _v.business_image || 'hii_dark_logo.png',
+            city_id: _v.city, category_ids: [],
+            open_days: ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'],
+            start_time: '22:00', end_time: '04:00', address: _v.address, about: _v.description || '',
+            capacity: _v.capacity ?? null, latitude: _v.latitude ?? undefined, longitude: _v.longitude ?? undefined,
+            contact_email: _v.email, contact_number: _v.phone_number, is_verified: true, is_active: true,
+          });
+        }
       }
     } catch(ve) { console.error('Vendor/Venue verify error:', ve.message); }
     // Send approval email

@@ -107,7 +107,8 @@ const createVenue = async (req, res) => {
     };
 
     /* ================= IMAGES ================= */
-    const venue_image = req.files?.venue_image?.[0]?.filename || "";
+    const _mainAdmin = req.user && ["SUPER_ADMIN", "NORMAL_ADMIN"].includes(req.user.role);
+    const venue_image = req.files?.venue_image?.[0]?.filename || (_mainAdmin ? "" : "hii_dark_logo.png");
     const gallery_images = req.files?.gallery_images?.map(f => f.filename) || [];
 
     /* ================= CATEGORY ================= */
