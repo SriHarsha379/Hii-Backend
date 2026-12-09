@@ -229,7 +229,9 @@ const updateVenue = async (req, res) => {
       terms_and_conditions,
       contact_email,
       contact_number,
-      landline_number
+      landline_number,
+      instagram_link,
+      facebook_link
     } = req.body;
 
     // Vendors can only edit their own venue; admins can edit any venue.
@@ -322,6 +324,8 @@ const updateVenue = async (req, res) => {
     /* ================= UPDATE DATA ================= */
     const updateData = {
       venue_name: venue_name || venueExists.venue_name,
+      instagram_link: instagram_link !== undefined ? String(instagram_link).trim() : venueExists.instagram_link,
+      facebook_link: facebook_link !== undefined ? String(facebook_link).trim() : venueExists.facebook_link,
       city_id: city_id || venueExists.city_id,
       category_ids: parsedCategoryIds.length ? parsedCategoryIds : venueExists.category_ids,
       open_days: parsedOpenDays.length ? parsedOpenDays : venueExists.open_days,

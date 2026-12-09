@@ -31,6 +31,8 @@ const VenueSchema = new mongoose.Schema(
     longitude: { type: Number },
 
     about: { type: String, default: "" },
+    instagram_link: { type: String, default: '' },
+    facebook_link: { type: String, default: '' },
     capacity: { type: Number, default: null },
   contact_email: { type: String, default: '' },
   contact_number: { type: String, default: '' },
