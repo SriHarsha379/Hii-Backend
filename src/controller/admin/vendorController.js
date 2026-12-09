@@ -181,6 +181,9 @@ const createVendor = async (req, res) => {
       description,
       registration_number,
       tax_id,
+      capacity,
+      latitude,
+      longitude,
     } = req.body;
 
     console.log('🔨 Creating vendor with data:', {
@@ -255,6 +258,14 @@ const createVendor = async (req, res) => {
       registration_number: registration_number || "",
       tax_id: tax_id || "",
     };
+
+    // Previously dropped: capacity and map coordinates sent by onboarding.
+    const capNum = capacity !== undefined && capacity !== '' ? Number(capacity) : NaN;
+    if (!isNaN(capNum)) vendorData.capacity = capNum;
+    const latNum = latitude !== undefined && latitude !== '' ? parseFloat(latitude) : NaN;
+    const lngNum = longitude !== undefined && longitude !== '' ? parseFloat(longitude) : NaN;
+    if (!isNaN(latNum)) vendorData.latitude = latNum;
+    if (!isNaN(lngNum)) vendorData.longitude = lngNum;
 
     console.log('📝 Vendor data to save:', vendorData);
 
