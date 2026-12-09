@@ -114,7 +114,12 @@ const createVenue = async (req, res) => {
     /* ================= CATEGORY ================= */
     let parsedCategoryIds = [];
     if (category_ids) {
-      parsedCategoryIds = Array.isArray(category_ids) ? category_ids : [category_ids];
+      try {
+        const _c = typeof category_ids === "string" ? JSON.parse(category_ids) : category_ids;
+        parsedCategoryIds = Array.isArray(_c) ? _c : [_c];
+      } catch {
+        parsedCategoryIds = [category_ids];
+      }
     }
 
     /* ================= OPEN DAYS ================= */
