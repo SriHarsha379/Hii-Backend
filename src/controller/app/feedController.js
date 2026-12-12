@@ -373,10 +373,26 @@ const getHomeData = async (req, res) => {
         .lean();
 
       const _now = new Date();
-      const _isFeat = (e) => e.is_featured === true && (!e.featured_until || new Date(e.featured_until) >= _now);
+      const _meE = await User.findById(userId).select("city_id").populate("city_id", "city_name").lean();
+      const _myCityId = _meE && _meE.city_id ? String(_meE.city_id._id || _meE.city_id) : null;
+      const _myCityName = _meE && _meE.city_id && _meE.city_id.city_name ? String(_meE.city_id.city_name).toLowerCase() : null;
+      const _isFeat = (e) => e.is_featured === true
+        && (!e.featured_until || new Date(e.featured_until) >= _now)
+        && (!e.featured_city || (_myCityName && String(e.featured_city).toLowerCase() === _myCityName));
+      const _sameCityE = (e) => _myCityId && e.city_id && String(e.city_id) === _myCityId;
+      // Real end moment (IST). Overnight events (end_time earlier than start_time on the same date) end the next day.
+      const _endMoment = (e) => {
+        const ed = e.end_date || e.start_date;
+        if (!ed) return null;
+        const et = e.end_time || "23:59";
+        const m = new Date(`${ed}T${/^\d{2}:\d{2}$/.test(et) ? et : "23:59"}:00+05:30`);
+        if (isNaN(m.getTime())) return null;
+        if (e.start_date === ed && e.start_time && /^\d{2}:\d{2}$/.test(e.start_time) && et < e.start_time) m.setDate(m.getDate() + 1);
+        return m;
+      };
       const filteredEvents = allEvents
-        .filter(e => e.end_date >= today)
-        .sort((a, b) => Number(_isFeat(b)) - Number(_isFeat(a)));
+        .filter(e => { const m = _endMoment(e); return m ? m >= _now : e.end_date >= today; })
+        .sort((a, b) => (Number(_isFeat(b)) - Number(_isFeat(a))) || (Number(!!_sameCityE(b)) - Number(!!_sameCityE(a))));
 
       const totalRecords = filteredEvents.length;
       const totalPages = Math.ceil(totalRecords / limits);
@@ -473,15 +489,24 @@ const getHomeData = async (req, res) => {
 
       const totalPages = Math.ceil(totalRecords / limits);
 
-      const venues = await Venue.find({
+      const _meV = await User.findById(userId).select("city_id").populate("city_id", "city_name").lean();
+      const _vCityId = _meV && _meV.city_id ? String(_meV.city_id._id || _meV.city_id) : null;
+      const _vCityName = _meV && _meV.city_id && _meV.city_id.city_name ? String(_meV.city_id.city_name).toLowerCase() : null;
+      const _vNow = new Date();
+      const _vFeat = (v) => v.is_featured === true
+        && (!v.featured_until || new Date(v.featured_until) >= _vNow)
+        && (!v.featured_city || (_vCityName && String(v.featured_city).toLowerCase() === _vCityName));
+      const _vSame = (v) => _vCityId && v.city_id && String(v.city_id) === _vCityId;
+      const _allVenues = await Venue.find({
         is_deleted: false,
         is_active: true,
         _id: { $nin: likedVenueIds }
       })
         .populate("category_ids", "_id category_name")
-        .skip(offset)
-        .limit(limits)
         .lean();
+      const venues = _allVenues
+        .sort((a, b) => (Number(_vFeat(b)) - Number(_vFeat(a))) || (Number(!!_vSame(b)) - Number(!!_vSame(a))))
+        .slice(offset, offset + limits);
 
       let list = await Promise.all(venues.map(async (v) => {
 
