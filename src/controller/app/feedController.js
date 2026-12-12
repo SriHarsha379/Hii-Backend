@@ -372,7 +372,11 @@ const getHomeData = async (req, res) => {
         .populate("category_ids", "_id category_name")
         .lean();
 
-      const filteredEvents = allEvents.filter(e => e.end_date >= today);
+      const _now = new Date();
+      const _isFeat = (e) => e.is_featured === true && (!e.featured_until || new Date(e.featured_until) >= _now);
+      const filteredEvents = allEvents
+        .filter(e => e.end_date >= today)
+        .sort((a, b) => Number(_isFeat(b)) - Number(_isFeat(a)));
 
       const totalRecords = filteredEvents.length;
       const totalPages = Math.ceil(totalRecords / limits);
