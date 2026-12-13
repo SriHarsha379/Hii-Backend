@@ -121,9 +121,27 @@ const getEventDetail = async (req, res) => {
                 const startDate = new Date(event.start_date);
                 const day = startDate.toLocaleDateString("en-US", { weekday: "short" });
 
-                return formattedTimeSlot
-                    ? `${day}, ${formattedTimeSlot}`
-                    : "";
+                if (!formattedTimeSlot) return "";
+                let endsLater = false;
+                let endDay = "";
+                try {
+                    const sd = String(event.start_date || "").slice(0, 10);
+                    const ed = String(event.end_date || event.start_date || "").slice(0, 10);
+                    const st = String(event.start_time || "");
+                    const et = String(event.end_time || "");
+                    if (ed > sd) {
+                        endsLater = true;
+                        endDay = new Date(event.end_date).toLocaleDateString("en-US", { weekday: "short" });
+                    } else if (ed === sd && /^\d{2}:\d{2}$/.test(st) && /^\d{2}:\d{2}$/.test(et) && et < st) {
+                        endsLater = true;
+                        const nd = new Date(event.start_date);
+                        nd.setDate(nd.getDate() + 1);
+                        endDay = nd.toLocaleDateString("en-US", { weekday: "short" });
+                    }
+                } catch (e) {}
+                return endsLater
+                    ? `${day}, ${formattedTimeSlot} (ends ${endDay})`
+                    : `${day}, ${formattedTimeSlot}`;
             })(),
             start_time: formattedStartTime,
             end_time: formattedEndTime,
