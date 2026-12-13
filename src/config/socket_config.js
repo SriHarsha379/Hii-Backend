@@ -678,8 +678,21 @@ console.log('----------conversations',conversations);
     for (const convo of conversations) {
       convo.unreadCount = unreadCountMap.get(convo._id.toString()) || 0;
     }
-console.log('conversations',conversations);
-    return conversations;
+    let visible = conversations;
+    if (is_user && conversations.length) {
+      const otherOf = (c) => {
+        const sId = String(c.sender_id?._id || c.sender_id);
+        return String(sId === String(userObjectId) ? (c.receiver_id?._id || c.receiver_id) : (c.sender_id?._id || c.sender_id));
+      };
+      const unmatched = await Friendship.find({
+        status: "unmatched",
+        $or: [{ user_id_1: userObjectId }, { user_id_2: userObjectId }],
+      }).lean();
+      const hide = new Set(unmatched.map((x) =>
+        String(x.user_id_1) === String(userObjectId) ? String(x.user_id_2) : String(x.user_id_1)));
+      visible = conversations.filter((c) => !hide.has(otherOf(c)));
+    }
+    return visible;
 
   } catch (error) {
     console.log("Conversation Error:", error);

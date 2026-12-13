@@ -1193,8 +1193,9 @@ const unfriendUser = async (req, res) => {
     }
 
 
-    /* ===== REMOVE MATCH ===== */
-    await Friendship.deleteOne({ _id: friendship._id });
+    /* ===== REMOVE MATCH (kept as 'unmatched' so chat can be hidden and a rematch works) ===== */
+    friendship.status = "unmatched";
+    await friendship.save();
 
     return apiResponse.ok(
       res,
