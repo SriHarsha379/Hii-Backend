@@ -1,4 +1,4 @@
-import { Event, EventLike, User, Venue, Friendship, Ads, Notification, UserBlock, VenueLike, UserReport } from "../../model/index.js";
+import { Event, EventLike, User, Venue, Friendship, Ads, Notification, UserBlock, VenueLike, UserReport, City } from "../../model/index.js";
 import apiResponse from "../../utility/apiResponse.js";
 import messages from "../../utility/messages.js";
 import helper from "../../utility/helper.js"
@@ -9,8 +9,12 @@ import { notifyMainAdmins } from "../../utility/adminNotify.js";
 const getHomeData = async (req, res) => {
   try {
     const userId = req.userId;
-    const { type, page = 1, limit = 10 } = req.query;
+    const { type, page = 1, limit = 10, city_id: _qCityId } = req.query;
     const { limits, offset } = helper.getPagination(page, limit);
+    let _overrideCity = null;
+    if (_qCityId && /^[a-f\d]{24}$/i.test(String(_qCityId))) {
+      _overrideCity = await City.findById(_qCityId).select("city_name").lean();
+    }
 
     if (!type) {
       return apiResponse.badRequest(res, messages.MSG_EMPTY_PARAM);
@@ -374,8 +378,8 @@ const getHomeData = async (req, res) => {
 
       const _now = new Date();
       const _meE = await User.findById(userId).select("city_id").populate("city_id", "city_name").lean();
-      const _myCityId = _meE && _meE.city_id ? String(_meE.city_id._id || _meE.city_id) : null;
-      const _myCityName = _meE && _meE.city_id && _meE.city_id.city_name ? String(_meE.city_id.city_name).toLowerCase() : null;
+      const _myCityId = _overrideCity ? String(_overrideCity._id) : (_meE && _meE.city_id ? String(_meE.city_id._id || _meE.city_id) : null);
+      const _myCityName = _overrideCity ? String(_overrideCity.city_name || "").toLowerCase() : (_meE && _meE.city_id && _meE.city_id.city_name ? String(_meE.city_id.city_name).toLowerCase() : null);
       const _isFeat = (e) => e.is_featured === true
         && (!e.featured_until || new Date(e.featured_until) >= _now)
         && (!e.featured_city || (_myCityName && String(e.featured_city).toLowerCase() === _myCityName));
@@ -490,8 +494,8 @@ const getHomeData = async (req, res) => {
       const totalPages = Math.ceil(totalRecords / limits);
 
       const _meV = await User.findById(userId).select("city_id").populate("city_id", "city_name").lean();
-      const _vCityId = _meV && _meV.city_id ? String(_meV.city_id._id || _meV.city_id) : null;
-      const _vCityName = _meV && _meV.city_id && _meV.city_id.city_name ? String(_meV.city_id.city_name).toLowerCase() : null;
+      const _vCityId = _overrideCity ? String(_overrideCity._id) : (_meV && _meV.city_id ? String(_meV.city_id._id || _meV.city_id) : null);
+      const _vCityName = _overrideCity ? String(_overrideCity.city_name || "").toLowerCase() : (_meV && _meV.city_id && _meV.city_id.city_name ? String(_meV.city_id.city_name).toLowerCase() : null);
       const _vNow = new Date();
       const _vFeat = (v) => v.is_featured === true
         && (!v.featured_until || new Date(v.featured_until) >= _vNow)
