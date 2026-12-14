@@ -62,7 +62,9 @@ const filterEventsVenues = async (req, res) => {
       originPoints.push({ lat, lng, radius: queryRadius });
     }
 
-    if (user?.latitude != null && user?.longitude != null) {
+    const _explicitOrigin = originPoints.length > 0;
+
+    if (!_explicitOrigin && user?.latitude != null && user?.longitude != null) {
       originPoints.push({
         lat: user.latitude,
         lng: user.longitude,
@@ -70,7 +72,7 @@ const filterEventsVenues = async (req, res) => {
       });
     }
 
-    if (user?.preferred_cities?.length) {
+    if (!_explicitOrigin && user?.preferred_cities?.length) {
       user.preferred_cities.forEach(c => {
         originPoints.push({
           lat: c.latitude,
