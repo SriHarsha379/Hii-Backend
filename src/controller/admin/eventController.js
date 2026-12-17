@@ -59,7 +59,8 @@ const createEvent = async (req, res) => {
       genre,
       is_recurring,
       recurrence_frequency,
-      recurrence_days
+      recurrence_days,
+      capacity
     } = req.body;
 
     /* ================= FILE UPLOADS ================= */
@@ -254,6 +255,7 @@ const createEvent = async (req, res) => {
 
     const newEvent = await Event.create({
       vendor_id: vendorId,
+      capacity: capacity || null,
       venue_name,
       venue_image,
       city_id: city_id || undefined,
@@ -331,7 +333,8 @@ const updateEvent = async (req, res) => {
       genre,
       is_recurring,
       recurrence_frequency,
-      recurrence_days
+      recurrence_days,
+      capacity
     } = req.body;
 
     if (!eventExists) {
@@ -347,6 +350,7 @@ const updateEvent = async (req, res) => {
     if (address !== undefined) updateData.address = address;
     if (about !== undefined) updateData.about = about;
     if (ticketing_link !== undefined) updateData.ticketing_link = ticketing_link;
+    if (capacity !== undefined) updateData.capacity = capacity;
     if (is_recurring !== undefined) updateData.is_recurring = is_recurring === 'true' || is_recurring === true;
     if (recurrence_frequency !== undefined) updateData.recurrence_frequency = recurrence_frequency;
     if (recurrence_days !== undefined) updateData.recurrence_days = Array.isArray(recurrence_days) ? recurrence_days : (recurrence_days ? JSON.parse(recurrence_days) : []);

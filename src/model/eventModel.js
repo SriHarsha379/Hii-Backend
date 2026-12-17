@@ -3,6 +3,7 @@ import helper from "../utility/helper.js"
 
 const EventSchema = new mongoose.Schema(
   {
+    capacity: { type: Number, default: null },
     vendor_id: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Vendor",
