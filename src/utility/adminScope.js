@@ -19,6 +19,14 @@ export const isMainAdmin = (req) =>
 
 /** Vendor ids a club / event admin account is linked to. */
 export const vendorIdsForAdmin = async (admin) => {
+  // ID-based link takes priority — set at claim/onboarding time (see
+  // vendorController.js). Name/email matching is kept only as a fallback
+  // for admin accounts linked before vendorId existed on the schema, or if
+  // vendorId somehow points at a vendor that's since been deleted.
+  if (admin?.vendorId) {
+    const byId = await Vendor.find({ _id: admin.vendorId, is_deleted: { $ne: true } }).select("_id").lean();
+    if (byId.length) return byId.map((v) => v._id);
+  }
   const org = String(admin?.organisation || "").trim();
   let vendors = [];
   if (org) {
@@ -46,11 +54,25 @@ export const ownershipFilter = async (req) => {
 /** Is some club / event admin already linked to this vendor? */
 export const isVendorClaimed = async (vendor) => {
   if (!vendor) return false;
+  // ID match is authoritative and fixes a real bug: two differently-owned
+  // vendors sharing the same name (e.g. two franchise locations of "X
+  // Lounge" in different cities) used to collide here, since only the name
+  // was ever checked — claiming one could wrongly block or be confused
+  // with the other. vendorId uniquely identifies THIS vendor document.
+  const byId = await Admin.exists({
+    role: { $in: ["CLUB_ADMIN", "EVENT_ADMIN"] },
+    is_deleted: { $ne: true },
+    vendorId: vendor._id,
+  });
+  if (byId) return true;
+
+  // Fallback for admins linked before vendorId existed.
   const or = [{ organisation: exactNameRx(vendor.name) }];
   if (vendor.email) or.push({ email: exactNameRx(vendor.email) });
   return Boolean(await Admin.exists({
     role: { $in: ["CLUB_ADMIN", "EVENT_ADMIN"] },
     is_deleted: { $ne: true },
+    vendorId: { $in: [null, undefined] },
     $or: or,
   }));
 };

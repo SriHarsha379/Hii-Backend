@@ -37,6 +37,16 @@ import mongoose from "mongoose";const adminSchema = new mongoose.Schema(
       type: String,
       default: "",
     },
+    // The real link between an admin account and the vendor they manage.
+    // organisation (name-string matching) predates this and is kept as a
+    // display field + fallback for any admin not yet linked by ID, but all
+    // new ownership checks should use this instead — see claimVendor,
+    // isVendorClaimed, manageableVendorIds.
+    vendorId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Vendor",
+      default: null,
+    },
     status: {
       type: String,
       default: "ACTIVE",

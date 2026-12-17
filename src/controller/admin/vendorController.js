@@ -274,7 +274,7 @@ const createVendor = async (req, res) => {
 
     // Save the club link on the server (it used to live only in the browser).
     if (req.user && ["CLUB_ADMIN", "EVENT_ADMIN"].includes(req.user.role)) {
-      await Admin.updateOne({ _id: req.user._id }, { $set: { organisation: vendor.name } });
+      await Admin.updateOne({ _id: req.user._id }, { $set: { organisation: vendor.name, vendorId: vendor._id } });
     }
 
     // Club / organiser self-signup -> main admins (Organiser Requests page).
@@ -647,7 +647,7 @@ const updateVendor = async (req, res) => {
         await Admin.updateMany({ organisation: exactNameRx(previousVendorName) }, { $set: { organisation: updatedVendor.name } });
       }
       if (claiming && updatedVendor) {
-        await Admin.updateOne({ _id: req.user._id }, { $set: { organisation: updatedVendor.name } });
+        await Admin.updateOne({ _id: req.user._id }, { $set: { organisation: updatedVendor.name, vendorId: updatedVendor._id } });
       }
     } catch (linkErr) {
       console.warn("[club link]", linkErr.message);
@@ -1387,7 +1387,7 @@ const claimVendor = async (req, res) => {
     if (!alreadyMine && await isVendorClaimed(vendor)) {
       return apiResponse.badRequest(res, "This club has already been claimed. Please contact Hii support.");
     }
-    await Admin.updateOne({ _id: req.user._id }, { $set: { organisation: vendor.name } });
+    await Admin.updateOne({ _id: req.user._id }, { $set: { organisation: vendor.name, vendorId: vendor._id } });
     if (!alreadyMine) {
       notifyMainAdminsForClaim({
         title: "Club claimed",
