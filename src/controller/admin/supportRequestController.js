@@ -188,4 +188,25 @@ const getMyRequests = async (req, res) => {
   }
 };
 
-export default { getAllRequests, updateRequestStatus, getCategories, createMyRequest, getMyRequests };
+// DELETE /support-requests/delete/:id — only Resolved or Closed requests
+// can be deleted, so an open/in-progress request can't accidentally be
+// erased before anyone's dealt with it. Hard delete: these are internal
+// support records, not user-facing content that needs an undo/trash state.
+const deleteRequest = async (req, res) => {
+  try {
+    if (!isMainAdmin(req)) return apiResponse.forbidden(res, messages.FORBIDDEN);
+    const { id } = req.params;
+    const request = await ReportProblem.findById(id);
+    if (!request) return apiResponse.notFoundResponse(res, "Request not found");
+    if (!["Resolve", "Closed"].includes(request.status)) {
+      return apiResponse.badRequest(res, "Only resolved or closed requests can be deleted");
+    }
+    await ReportProblem.findByIdAndDelete(id);
+    return apiResponse.ok(res, {}, "Request deleted");
+  } catch (err) {
+    console.error(err);
+    return apiResponse.serverError(res, messages.SERVER_ERROR, err.message);
+  }
+};
+
+export default { getAllRequests, updateRequestStatus, getCategories, createMyRequest, getMyRequests, deleteRequest };

@@ -28,6 +28,13 @@ const createEvent = async (req, res) => {
       );
     }
 
+    // Point 7: Club Admins must create events under their own club's
+    // assigned city only — the frontend already locks this in the UI, but
+    // that alone doesn't stop a direct API call with a different city_id.
+    // Resolve the vendor's real city here and use it below, ignoring
+    // whatever city_id the request body sent, when the caller is a
+    // CLUB_ADMIN. Super/Normal admins and event organisers are unaffected.
+    let enforcedCityId;
     if (!req.vendor) {
       const vendorExists = await Vendor.findOne({ _id: vendorId, is_deleted: false });
       if (!vendorExists) {
@@ -35,6 +42,8 @@ const createEvent = async (req, res) => {
         if (!venueExists) {
           return apiResponse.badRequest(res, "Selected club/organiser not found");
         }
+      } else if (req.user?.role === 'CLUB_ADMIN') {
+        enforcedCityId = vendorExists.city;
       }
     }
 
@@ -258,7 +267,7 @@ const createEvent = async (req, res) => {
       capacity: capacity || null,
       venue_name,
       venue_image,
-      city_id: city_id || undefined,
+      city_id: enforcedCityId || city_id || undefined,
       category_ids: parsedCategoryIds,
       start_time,
       end_time,
@@ -310,6 +319,14 @@ const updateEvent = async (req, res) => {
 
     const eventExists = await Event.findOne(lookupFilter);
 
+    // Point 7: same city enforcement as createEvent — a Club Admin editing
+    // their event can't move it to a different city via direct API either.
+    let enforcedCityId;
+    if (req.user?.role === 'CLUB_ADMIN' && eventExists?.vendor_id) {
+      const ownVendor = await Vendor.findOne({ _id: eventExists.vendor_id, is_deleted: false });
+      if (ownVendor) enforcedCityId = ownVendor.city;
+    }
+
     const {
       venue_name,
       city_id,
@@ -346,7 +363,8 @@ const updateEvent = async (req, res) => {
     /* ================= BASIC FIELDS ================= */
 
     if (venue_name !== undefined) updateData.venue_name = venue_name;
-    if (city_id !== undefined) updateData.city_id = city_id;
+    if (enforcedCityId !== undefined) updateData.city_id = enforcedCityId;
+    else if (city_id !== undefined) updateData.city_id = city_id;
     if (address !== undefined) updateData.address = address;
     if (about !== undefined) updateData.about = about;
     if (ticketing_link !== undefined) updateData.ticketing_link = ticketing_link;

@@ -13,6 +13,7 @@ import adminRoute from "./src/routes/admin/index.js";
 import appRoute from "./src/routes/app/index.js";
 import { startProfileCompletionReminderJob } from "./src/cron/profileCompletionReminderJob.js";
 import { startInactiveMemberReminderJob } from "./src/cron/inactiveMemberReminderJob.js";
+import { startExpireResolvedSupportRequestsJob } from "./src/cron/expireResolvedSupportRequestsJob.js";
 
 dotenv.config();
 
@@ -102,4 +103,8 @@ server.listen(PORT, () => {
   // app." See src/cron/inactiveMemberReminderJob.js.
   startInactiveMemberReminderJob();
   console.log(`✅ Inactive member reminder cron scheduled (daily, 19:00 India time)`);
+
+  // Point 6: delete resolved/closed support requests older than 90 days.
+  startExpireResolvedSupportRequestsJob();
+  console.log(`✅ Resolved support-request expiry cron scheduled (daily, 03:00 India time)`);
 });

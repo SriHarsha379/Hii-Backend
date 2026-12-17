@@ -9,5 +9,6 @@ route.post("/update_status/:id", allowAdminOrVendor, supportRequestController.up
 route.get("/categories", allowAdminOrVendor, supportRequestController.getCategories);
 route.post("/my_request", allowAdminOrVendor, supportRequestController.createMyRequest);
 route.get("/my_requests", allowAdminOrVendor, supportRequestController.getMyRequests);
+route.post("/delete/:id", allowAdminOrVendor, supportRequestController.deleteRequest);
 
 export default route;
