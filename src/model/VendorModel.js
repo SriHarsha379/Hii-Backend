@@ -97,6 +97,14 @@ const VendorSchema = new mongoose.Schema(
       default: "",
     },
 
+    // Collected in Event Organiser's signup/profile form but had no
+    // schema fields to save into at all (not just unmapped in the
+    // controller, like company_type/website were).
+    social_instagram: { type: String, default: "" },
+    social_linkedin:  { type: String, default: "" },
+    social_facebook:  { type: String, default: "" },
+    social_youtube:   { type: String, default: "" },
+
     password: {
       type: String,
       required: true,
