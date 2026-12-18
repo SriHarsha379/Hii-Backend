@@ -1437,10 +1437,18 @@ const claimVendor = async (req, res) => {
         if (!stateId) {
           return apiResponse.badRequest(res, "This club's city is not configured correctly. Please contact Hii support.");
         }
+        // Vendor requires a password (pre-save hook hashes it) even
+        // though this promoted Vendor is never logged into directly —
+        // access is through the claiming Admin account, not this record's
+        // own credentials. A random, unguessable value just satisfies the
+        // schema; nobody needs to know or use it.
+        const crypto = await import('crypto');
+        const randomPassword = crypto.randomBytes(24).toString('hex');
         vendor = await Vendor.create({
           name: venue.venue_name,
           email,
           phone_number,
+          password: randomPassword,
           vendor_type: 'owner',
           city: venue.city_id,
           state: stateId,
