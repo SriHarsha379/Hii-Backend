@@ -36,7 +36,19 @@ const loginAdmin = async (req, res) => {
     if (!isMatch) {
       return apiResponse.unauthorized(res, "Invalid email or password");
     }
-    if (admin.is_deleted === true || admin.is_active === false) {
+    if (admin.is_deleted === true) {
+      return apiResponse.unauthorized(res, "Invalid email or password");
+    }
+    if (admin.is_active === false) {
+      // CLUB_ADMIN/EVENT_ADMIN accounts land here while waiting for first
+      // Super Admin approval (see organiser-requests) — "disabled" reads
+      // as alarming/punitive for someone who just signed up and is
+      // legitimately waiting their turn, not someone who did something
+      // wrong. Other roles getting is_active: false is a deliberate,
+      // separate deactivation, so keep the stronger wording for those.
+      if (["CLUB_ADMIN", "EVENT_ADMIN"].includes(admin.role)) {
+        return apiResponse.unauthorized(res, "Your account is pending approval. You'll be notified once a Super Admin reviews it.");
+      }
       return apiResponse.unauthorized(res, "This admin account has been disabled.");
     }
 
