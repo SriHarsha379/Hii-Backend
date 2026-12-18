@@ -3,7 +3,7 @@
 import bcrypt from "bcryptjs";
 import apiResponse from "../../utility/apiResponse.js";
 import messages from "../../utility/messages.js";
-import { Vendor, Event, Venue, Booking, WithdrawRequest, Admin } from "../../model/index.js";
+import { Vendor, Event, Venue, Booking, WithdrawRequest, Admin, City } from "../../model/index.js";
 import { updateVendorSchema } from "../../validation/admin/vendorValidation.js";
 import sendmail from "../../utility/sendmail.js"; // Add this import
 import logActivity from "../../utility/activityLogger.js";
@@ -74,13 +74,39 @@ const getVendorById = async (req, res) => {
       .populate('city', 'city_name')
       .populate('state', 'state_name');
 
-    if (!vendor) {
-      console.log('Vendor not found with ID:', id);
+    if (vendor) {
+      console.log('Vendor found:', vendor.email);
+      return apiResponse.ok(res, vendor, messages.SUCCESS);
+    }
+
+    // Not a Vendor — the "Find Your Club" screen's search pulls from
+    // venue/get_all_venues, so every result it lists is a Venue id, not a
+    // Vendor id. Venues don't have their own admin/login — they're only
+    // ever claimable via the Vendor that owns them (vendor_id), or, for an
+    // orphan Venue with no vendor_id yet, by promoting it into a real
+    // Vendor at claim time (see claimVendor). Here we just need to show
+    // the claim form, normalized to the field names it already expects.
+    const venue = await Venue.findOne({ _id: id, is_deleted: { $ne: true } })
+      .populate('city_id', 'city_name');
+
+    if (!venue) {
+      console.log('Vendor/Venue not found with ID:', id);
       return apiResponse.notFoundResponse(res, messages.VENDOR_NOT_FOUND);
     }
 
-    console.log('Vendor found:', vendor.email);
-    return apiResponse.ok(res, vendor, messages.SUCCESS);
+    console.log('Venue found (no linked Vendor yet):', venue.venue_name);
+    const normalized = {
+      _id: venue._id,
+      name: venue.venue_name,
+      city: venue.city_id,
+      address: venue.address,
+      email: venue.contact_email || '',
+      phone_number: venue.contact_number || '',
+      capacity: venue.capacity,
+      description: venue.about || '',
+      _isUnclaimedVenue: true,
+    };
+    return apiResponse.ok(res, normalized, messages.SUCCESS);
   } catch (err) {
     console.error('Error fetching vendor by ID:', err);
     return apiResponse.serverError(res, messages.SERVER_ERROR, err.message);
@@ -1380,8 +1406,52 @@ const claimVendor = async (req, res) => {
     if (!req.user || !["CLUB_ADMIN", "EVENT_ADMIN"].includes(req.user.role)) {
       return apiResponse.forbidden(res, messages.FORBIDDEN);
     }
-    const vendor = await Vendor.findOne({ _id: req.params.id, is_deleted: { $ne: true } });
-    if (!vendor) return apiResponse.notFoundResponse(res, messages.VENDOR_NOT_FOUND);
+
+    let vendor = await Vendor.findOne({ _id: req.params.id, is_deleted: { $ne: true } });
+
+    if (!vendor) {
+      // "Find Your Club" (ClubOnboarding.tsx) searches venue/get_all_venues,
+      // so every result it lists is a Venue id, which may have no Vendor
+      // behind it at all yet. Promote it into a real Vendor here, at the
+      // moment of claiming — not earlier, so nothing gets created for a
+      // venue nobody has actually claimed. email/phone_number are
+      // required+unique on Vendor but don't exist in reliable form on
+      // Venue, so the frontend must send real values (pre-filled from the
+      // claiming admin's own login, editable) rather than us guessing a
+      // placeholder that could collide with the next orphan-venue claim.
+      const venue = await Venue.findOne({ _id: req.params.id, is_deleted: { $ne: true } });
+      if (!venue) return apiResponse.notFoundResponse(res, messages.VENDOR_NOT_FOUND);
+      if (venue.vendor_id) {
+        vendor = await Vendor.findOne({ _id: venue.vendor_id, is_deleted: { $ne: true } });
+      }
+      if (!vendor) {
+        const { email, phone_number } = req.body;
+        if (!email || !phone_number) {
+          return apiResponse.badRequest(res, "Email and phone number are required to claim this club.");
+        }
+        let stateId;
+        if (venue.city_id) {
+          const city = await City.findById(venue.city_id);
+          stateId = city?.state_id;
+        }
+        if (!stateId) {
+          return apiResponse.badRequest(res, "This club's city is not configured correctly. Please contact Hii support.");
+        }
+        vendor = await Vendor.create({
+          name: venue.venue_name,
+          email,
+          phone_number,
+          vendor_type: 'owner',
+          city: venue.city_id,
+          state: stateId,
+          address: venue.address,
+          capacity: venue.capacity,
+          description: venue.about || '',
+        });
+        await Venue.findOneAndUpdate({ _id: venue._id }, { $set: { vendor_id: vendor._id } });
+      }
+    }
+
     const mine = (await manageableVendorIds(req)) || [];
     const alreadyMine = mine.some((v) => String(v) === String(vendor._id));
     if (!alreadyMine && await isVendorClaimed(vendor)) {
