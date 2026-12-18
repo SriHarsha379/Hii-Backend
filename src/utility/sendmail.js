@@ -1111,7 +1111,7 @@ body {
         <div style="margin-top:30px; font-size:14px;">
             <p><strong>Vendor Name:</strong> ${vendor_name}</p>
             <p><strong>Email:</strong> ${vendor_email}</p>
-            <p><strong>Password:</strong> ${password}</p>
+            ${password ? `<p><strong>Password:</strong> ${password}</p>` : ''}
             <p><strong>Date:</strong> ${new Date().toLocaleDateString()}</p>
         </div>
 

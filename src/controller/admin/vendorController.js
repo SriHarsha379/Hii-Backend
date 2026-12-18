@@ -630,9 +630,21 @@ const updateVendor = async (req, res) => {
     // ✅ Send update notification email
     if (changes.length > 0) {
       try {
+        // FIXED: vendorNotificationMailer's real signature is
+        // (vendor_name, vendor_email, password, app_name, subject,
+        // message, action_text, app_logo) — this call never passed a
+        // password argument at all, so every parameter after vendor_email
+        // shifted one slot: app_name landed in the password field (shown
+        // on screen as "Password: <app name>"), the real subject became
+        // the app_name/signature line, the detailed message became the
+        // subject, and the short line became the message body. No
+        // password belongs in a routine "profile updated" email, so
+        // that slot is intentionally left empty rather than filled with
+        // anything real.
         await sendmail.vendorNotificationMailer(
           updatedVendor.name,
           updatedVendor.email,
+          "",
           process.env.APP_NAME || "Nightlife",
           "Your Vendor Account Has Been Updated",
           `Your vendor account information has been updated by the administration.<br><br>
@@ -875,6 +887,7 @@ const deleteVendor = async (req, res) => {
       await sendmail.vendorNotificationMailer(
         vendorInfo.name,
         vendorInfo.email,
+        "",
         process.env.APP_NAME || "Nightlife",
         "Your Vendor Account Has Been Deleted",
         `We regret to inform you that your vendor account has been deleted from our platform.<br><br>
@@ -899,6 +912,7 @@ const deleteVendor = async (req, res) => {
       await sendmail.vendorNotificationMailer(
         "Admin Team",
         process.env.ADMIN_EMAIL || "admin@nightlife.com",
+        "",
         process.env.APP_NAME || "Nightlife",
         `Vendor Account Deleted - ${vendorInfo.name}`,
         `A vendor account has been deleted from the system.<br><br>
