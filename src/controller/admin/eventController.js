@@ -615,10 +615,15 @@ const updateEvent = async (req, res) => {
 // ---------------- GET ALL EVENTS --------------------
 const getAllEvents = async (req, res) => {
   try {
-    const vendorId = req.vendor?._id || null;
-
-    const query = { is_deleted: false };
-    if (vendorId) query.vendor_id = vendorId;
+    // FIXED: only ever scoped by req.vendor._id (set by direct vendor
+    // login), never by the Admin-dashboard login path — which is how
+    // every CLUB_ADMIN/EVENT_ADMIN actually authenticates. That left this
+    // query completely unscoped for them: { is_deleted: false } with no
+    // vendor_id filter at all, so every organisation's events were
+    // returned to every logged-in admin regardless of role. ownershipFilter
+    // already handles both auth paths correctly (used elsewhere in this
+    // same file, e.g. updateEvent) — just wasn't applied here.
+    const query = { is_deleted: false, ...(await ownershipFilter(req)) };
 
     const events = await Event.find(query)
       .populate("category_ids", "category_name")
