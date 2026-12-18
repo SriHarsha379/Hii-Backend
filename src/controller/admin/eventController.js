@@ -633,10 +633,31 @@ const getAllEvents = async (req, res) => {
     ]);
     const likeMap = {};
     eventLikes.forEach(l => { likeMap[String(l._id)] = l.count; });
-    const eventsWithFollowers = events.map(e => ({
-      ...e.toObject(),
-      follower_count: likeMap[String(e._id)] || 0
-    }));
+
+    // vendor_id's schema ref only points at Vendor, but createEvent/updateEvent
+    // both accept a Venue's ObjectId there too (see the "venueExists" fallback
+    // in createEvent) — a real schema/logic mismatch. Mongoose's .populate()
+    // can only check one collection, so it was never added here at all,
+    // leaving vendor_id as an unresolved raw id on every single event. Resolve
+    // it manually against both collections instead of trusting one populate.
+    const uniqueVendorIds = [...new Set(events.map(e => String(e.vendor_id)).filter(Boolean))];
+    const [vendorMatches, venueMatches] = await Promise.all([
+      Vendor.find({ _id: { $in: uniqueVendorIds } }).select("name").lean(),
+      Venue.find({ _id: { $in: uniqueVendorIds } }).select("venue_name").lean(),
+    ]);
+    const vendorNameMap = {};
+    vendorMatches.forEach(v => { vendorNameMap[String(v._id)] = v.name; });
+    venueMatches.forEach(v => { vendorNameMap[String(v._id)] = v.venue_name; });
+
+    const eventsWithFollowers = events.map(e => {
+      const obj = e.toObject();
+      const vid = String(e.vendor_id || '');
+      return {
+        ...obj,
+        vendor_id: vendorNameMap[vid] ? { _id: vid, name: vendorNameMap[vid] } : obj.vendor_id,
+        follower_count: likeMap[String(e._id)] || 0,
+      };
+    });
 
     return apiResponse.ok(res, eventsWithFollowers, "Success");
   } catch (error) {
