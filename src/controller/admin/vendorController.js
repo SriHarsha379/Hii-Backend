@@ -210,6 +210,12 @@ const createVendor = async (req, res) => {
       capacity,
       latitude,
       longitude,
+      company_type,
+      website,
+      social_instagram,
+      social_linkedin,
+      social_facebook,
+      social_youtube,
     } = req.body;
 
     console.log('🔨 Creating vendor with data:', {
@@ -292,6 +298,16 @@ const createVendor = async (req, res) => {
     const lngNum = longitude !== undefined && longitude !== '' ? parseFloat(longitude) : NaN;
     if (!isNaN(latNum)) vendorData.latitude = latNum;
     if (!isNaN(lngNum)) vendorData.longitude = lngNum;
+
+    // Previously dropped the same way: company_type/website existed on
+    // the schema already but were never read here; the 4 social fields
+    // didn't even exist on the schema until this fix.
+    if (company_type) vendorData.company_type = company_type;
+    if (website) vendorData.website = website;
+    if (social_instagram) vendorData.social_instagram = social_instagram;
+    if (social_linkedin) vendorData.social_linkedin = social_linkedin;
+    if (social_facebook) vendorData.social_facebook = social_facebook;
+    if (social_youtube) vendorData.social_youtube = social_youtube;
 
     console.log('📝 Vendor data to save:', vendorData);
 
