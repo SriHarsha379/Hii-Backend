@@ -831,6 +831,13 @@ const getFeaturedEvents = async (req, res) => {
 
 const getPendingEvents = async (req, res) => {
     try {
+        // SECURITY FIX: this endpoint had no role check at all — any
+        // authenticated CLUB_ADMIN/EVENT_ADMIN could see every other
+        // organisation's pending events, not just their own. This queue
+        // is for Super Admin review only.
+        if (!isMainAdmin(req)) {
+            return apiResponse.forbidden(res, "Only Super Admin can view pending events");
+        }
         const events = await Event.find({ status: 'PENDING', is_deleted: false })
             .populate('vendor_id', 'name')
             .populate('category_ids', 'category_name')
@@ -844,6 +851,12 @@ const getPendingEvents = async (req, res) => {
 
 const approveEvent = async (req, res) => {
     try {
+        // SECURITY FIX: same gap as getPendingEvents — any authenticated
+        // Club/Event Admin could approve or reject another organisation's
+        // event submission. Super Admin only.
+        if (!isMainAdmin(req)) {
+            return apiResponse.forbidden(res, "Only Super Admin can approve or reject events");
+        }
         const { id } = req.params;
         const { action } = req.body;
         const event = await Event.findById(id);
