@@ -88,7 +88,17 @@ const getClubOverviewStats = async (req, res) => {
     const since = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000); // last 30 days
 
     const [upcomingEvents, featuredEvents, venue, ticketAgg] = await Promise.all([
-      Event.countDocuments({ createdAt: { $gte: since }, vendor_id, is_deleted: false, status: "UPCOMING" }),
+      // FIXED: was filtering on status: "UPCOMING", a value that doesn't
+      // exist anywhere in this system (the real enum is
+      // PENDING/ACTIVE/REJECTED) — this always returned 0 for every club,
+      // no matter how many real upcoming events they had. "Upcoming" is
+      // really about the event's date being in the future, not a status
+      // string, and shouldn't be restricted to events created in the last
+      // 30 days either (an event made 45 days ago for a date next week is
+      // still upcoming).
+      Event.countDocuments({ date: { $gte: now }, vendor_id, is_deleted: false, is_active: true }),
+      // FIXED: same createdAt-in-last-30-days restriction wrongly excluded
+      // older events that are still actively featured right now.
       Event.countDocuments({
         vendor_id,
         is_deleted: false,
@@ -102,7 +112,10 @@ const getClubOverviewStats = async (req, res) => {
       ]),
     ]);
 
-    const followers = venue ? await VenueFollow.countDocuments({ createdAt: { $gte: since }, venue_id: venue._id, is_active: true }) : 0;
+    // FIXED: same createdAt-in-last-30-days restriction wrongly excluded
+    // genuine long-standing followers from the count — a club followed
+    // 2 months ago is still a follower today.
+    const followers = venue ? await VenueFollow.countDocuments({ venue_id: venue._id, is_active: true }) : 0;
     const { liveTickets = 0, ticketsSold = 0 } = ticketAgg[0] || {};
 
     return apiResponse.ok(
