@@ -849,6 +849,41 @@ const getPendingEvents = async (req, res) => {
     }
 };
 
+// Feature request: cancel an event. Super Admin or the event's own
+// Club/Event Admin can cancel — checked via manageableVendorIds, the same
+// ownership utility used elsewhere in this file. A cancelled event is set
+// is_active: false (hiding it from the public app feed, same mechanism
+// already used for pending/rejected events) while staying visible in the
+// dashboard with a Cancelled badge, for records. Requires a short reason.
+const cancelEvent = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { reason } = req.body;
+    if (!reason || !reason.trim()) {
+      return apiResponse.badRequest(res, "A reason is required to cancel this event");
+    }
+    const event = await Event.findById(id);
+    if (!event) return apiResponse.notFoundResponse(res, "Event not found");
+
+    if (!isMainAdmin(req)) {
+      const allowed = await manageableVendorIds(req);
+      const eventVendorId = String(event.vendor_id || '');
+      if (!allowed || !allowed.map(String).includes(eventVendorId)) {
+        return apiResponse.forbidden(res, "You can only cancel your own events");
+      }
+    }
+
+    event.status = 'CANCELLED';
+    event.is_active = false;
+    event.cancellation_reason = reason.trim();
+    await event.save();
+    return apiResponse.ok(res, {}, "Event cancelled");
+  } catch (err) {
+    console.error(err);
+    return apiResponse.serverError(res, "Server error", err.message);
+  }
+};
+
 const approveEvent = async (req, res) => {
     try {
         // SECURITY FIX: same gap as getPendingEvents — any authenticated
@@ -886,4 +921,5 @@ export default {
   getFeaturedEvents,
   getPendingEvents,
   approveEvent,
+  cancelEvent,
 };

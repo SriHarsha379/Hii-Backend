@@ -44,5 +44,6 @@ route.post("/feature/:id", allowAdminOrVendor, eventController.featureEvent);
 route.post("/unfeature/:id", allowAdminOrVendor, eventController.unfeatureEvent);
 route.get("/pending", allowAdminOrVendor, eventController.getPendingEvents);
 route.post("/approve/:id", allowAdminOrVendor, eventController.approveEvent);
+route.post("/cancel/:id", allowAdminOrVendor, eventController.cancelEvent);
 
 export default route;

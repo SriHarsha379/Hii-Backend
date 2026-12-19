@@ -54,7 +54,8 @@ const EventSchema = new mongoose.Schema(
     // defined here, so every CLUB_ADMIN/EVENT_ADMIN event was created
     // with is_active correctly false but status never actually saved,
     // making it invisible to the Pending Events approval query.
-    status: { type: String, enum: ['PENDING', 'ACTIVE', 'REJECTED'], default: 'ACTIVE' },
+    status: { type: String, enum: ['PENDING', 'ACTIVE', 'REJECTED', 'CANCELLED'], default: 'ACTIVE' },
+    cancellation_reason: { type: String, default: null },
     is_deleted: { type: Boolean, default: false },
 
     // Featured Events — was never actually backed by any field on this
