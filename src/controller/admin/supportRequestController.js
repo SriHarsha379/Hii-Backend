@@ -194,10 +194,19 @@ const getMyRequests = async (req, res) => {
 // support records, not user-facing content that needs an undo/trash state.
 const deleteRequest = async (req, res) => {
   try {
-    if (!isMainAdmin(req)) return apiResponse.forbidden(res, messages.FORBIDDEN);
     const { id } = req.params;
     const request = await ReportProblem.findById(id);
     if (!request) return apiResponse.notFoundResponse(res, "Request not found");
+
+    // FIXED: previously Super Admin only. A Club/Event Admin can now
+    // delete their own resolved/closed request too — checked by matching
+    // the request's admin_id against the caller, so they still can't
+    // touch anyone else's. Still blocked from deleting anything not yet
+    // resolved, same as the Super Admin path below.
+    const isOwnRequest = req.user && String(request.admin_id || '') === String(req.user._id || '');
+    if (!isMainAdmin(req) && !isOwnRequest) {
+      return apiResponse.forbidden(res, messages.FORBIDDEN);
+    }
     if (!["Resolve", "Closed"].includes(request.status)) {
       return apiResponse.badRequest(res, "Only resolved or closed requests can be deleted");
     }
