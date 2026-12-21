@@ -96,7 +96,12 @@ const getClubOverviewStats = async (req, res) => {
       // string, and shouldn't be restricted to events created in the last
       // 30 days either (an event made 45 days ago for a date next week is
       // still upcoming).
-      Event.countDocuments({ date: { $gte: now }, vendor_id, is_deleted: false, is_active: true }),
+      // FIXED: queried a field called "date" — the real field is
+      // start_date, stored as an ISO "YYYY-MM-DD" string, not a Date
+      // object. This always returned 0 regardless of how many real
+      // upcoming events existed. String comparison works correctly here
+      // since ISO format sorts chronologically.
+      Event.countDocuments({ start_date: { $gte: now.toISOString().slice(0, 10) }, vendor_id, is_deleted: false, is_active: true }),
       // FIXED: same createdAt-in-last-30-days restriction wrongly excluded
       // older events that are still actively featured right now.
       Event.countDocuments({
