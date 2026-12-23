@@ -167,7 +167,15 @@ const getVenueDetail = async (req, res) => {
 
             is_liked: !!userLike,
             can_book: true,
-            total_likes: totalLikes
+            total_likes: totalLikes,
+
+            // FIXED: Club Admin's Venue Media & Links page saves these
+            // correctly (instagram_link/facebook_link on Venue), but the
+            // app-facing detail endpoint never included them in its
+            // response at all, so the data existed but was never visible
+            // anywhere in the app.
+            instagram_link: venue.instagram_link || '',
+            facebook_link: venue.facebook_link || ''
         };
 
         return apiResponse.ok(res, response, messages.DATA_FOUND);
