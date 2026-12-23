@@ -71,7 +71,12 @@ const getVenueDetail = async (req, res) => {
             is_active: true,
             end_date: { $gte: today }
         })
-            .select("venue_name venue_image start_date start_time end_time table_reservation_fee bill_discount_percentage")
+            // FIXED: ticketing_link existed on the Event schema and was
+            // already correctly returned by the full event-detail screen
+            // (getEventDetail), but this venue-profile "upcoming events"
+            // preview list never selected it, so the link was unavailable
+            // anywhere a user saw an event through a venue's own page.
+            .select("venue_name venue_image start_date start_time end_time table_reservation_fee bill_discount_percentage ticketing_link")
             .limit(5)
             .lean();
 
@@ -87,7 +92,8 @@ const getVenueDetail = async (req, res) => {
                 _id: e._id,
                 event_name: e.venue_name,
                 event_image: e.venue_image,
-                date: `${date}, ${startTime} - ${endTime}` // Fri, 21 Mar, 10 PM - 4 AM
+                date: `${date}, ${startTime} - ${endTime}`, // Fri, 21 Mar, 10 PM - 4 AM
+                ticketing_link: e.ticketing_link || ''
             };
         });
 
