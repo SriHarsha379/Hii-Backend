@@ -1,4 +1,4 @@
-import { Poll } from "../../model/index.js";
+import { Poll, PollVote } from "../../model/index.js";
 import apiResponse from "../../utility/apiResponse.js";
 import messages from "../../utility/messages.js";
 
@@ -6,9 +6,37 @@ import messages from "../../utility/messages.js";
 const getAllPolls = async (req, res) => {
   try {
     const polls = await Poll.find({ is_deleted: false }).sort({ createdAt: -1 });
+
+    // FIXED (Point 11): Poll.options is just [String] — plain option
+    // text, with no vote data on it at all. Individual votes are
+    // recorded separately in PollVote (poll_id + option_index per
+    // user), but nothing ever aggregated them back onto the poll before
+    // sending it here. The frontend expects each option to be an object
+    // with a votes/count field; receiving bare strings meant every
+    // option always showed 0 votes (0%), regardless of real votes cast.
+    const pollIds = polls.map((p) => p._id);
+    const tallies = await PollVote.aggregate([
+      { $match: { poll_id: { $in: pollIds } } },
+      { $group: { _id: { poll_id: "$poll_id", option_index: "$option_index" }, count: { $sum: 1 } } },
+    ]);
+    const countFor = {};
+    tallies.forEach((t) => {
+      const pid = String(t._id.poll_id);
+      countFor[pid] = countFor[pid] || {};
+      countFor[pid][t._id.option_index] = t.count;
+    });
+
     // The frontend reads `poll.id`, not `poll._id` — remapped here rather
     // than changing every reference across the page.
-    const mapped = polls.map((p) => ({ ...p.toObject(), id: p._id }));
+    const mapped = polls.map((p) => {
+      const pid = String(p._id);
+      const options = (p.options || []).map((opt, i) => ({
+        option: opt,
+        votes: countFor[pid]?.[i] || 0,
+      }));
+      const totalVotes = options.reduce((s, o) => s + o.votes, 0);
+      return { ...p.toObject(), id: p._id, options, votes: totalVotes };
+    });
     return apiResponse.ok(res, mapped, "Polls fetched successfully");
   } catch (err) {
     console.error(err);
