@@ -16,6 +16,7 @@ route.get('/get_user_bookings/:id', allowAdminOrVendor, userController.getUserBo
 
 route
     .get("/get_all_user_reports", allowAdminOrVendor, userController.getUserReports)
-    .post("/update_report_status", allowAdminOrVendor, userController.updateUserReportStatus);
+    .post("/update_report_status", allowAdminOrVendor, userController.updateUserReportStatus)
+    .post("/delete_report/:id", allowAdminOrVendor, userController.deleteUserReport);
 
 export default route;

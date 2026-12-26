@@ -1795,10 +1795,32 @@ const updateUserReportStatus = async (req, res) => {
   }
 };
 
+// Point 12: delete a resolved/rejected user complaint (mirrors
+// supportRequestController.deleteRequest's Resolved/Closed-only
+// restriction — a complaint still under review shouldn't be removable,
+// only ones that have actually been dealt with).
+const deleteUserReport = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const report = await UserReport.findById(id);
+    if (!report) return apiResponse.notFoundResponse(res, messages.REPORT_NOT_FOUND);
+
+    if (!["Resolved", "Rejected"].includes(report.status)) {
+      return apiResponse.badRequest(res, "Only resolved or rejected complaints can be deleted");
+    }
+
+    await UserReport.findByIdAndDelete(id);
+    return apiResponse.ok(res, {}, "Complaint deleted");
+  } catch (err) {
+    console.error(err);
+    return apiResponse.serverError(res, messages.SERVER_ERROR, err.message);
+  }
+};
+
 export default {
   admindetails, checkConverationId,
   editProfile, updateProfileVisibility, getSwipeProfileSettings, updateMyVisibility, updateGalleryItemVisibility, deleteAccount, getFaqForCustomer, reportProblem, getSupportEmail, updateUserInterests, getMyProfile, uploadUserGallery, updateUserHobbies, getRecentLikedItems,
   updateSocialAccount, addUserVibes, addUserEventPreferences, deleteUserGalleryItem, updateNotificationSetting, userChangePassword, enableTwoFA, getMyVisibility, getNotificationSettings,
   // admin user management
-  getAllUsers, getUserById, updateUserStatus, getDeletedUsers, getUserDetails, imageUpload, getUserBookings, getUserReports, updateUserReportStatus
+  getAllUsers, getUserById, updateUserStatus, getDeletedUsers, getUserDetails, imageUpload, getUserBookings, getUserReports, updateUserReportStatus, deleteUserReport
 };
