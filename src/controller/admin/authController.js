@@ -890,11 +890,30 @@ const rejectOrganiser = async (req, res) => {
 
 const getPendingOrganisers = async (req, res) => {
   try {
-    const pending = await Admin.find({
+    const pendingAdmins = await Admin.find({
       role: { $in: ['CLUB_ADMIN', 'EVENT_ADMIN'] },
       is_deleted: { $ne: true },
       is_active: { $ne: true }
-    }).select('-password').sort({ createdAt: -1 });
+    }).select('-password');
+
+    // FIXED: new organiser signups going through the onboarding flow (OTP
+    // verification + createVendor) land in the Vendor collection with
+    // vendor_type set, not in Admin — confirmed directly: a fresh test
+    // signup never appeared here for Super Admin approval even though it
+    // was created successfully with is_verified: false. The frontend's
+    // approve/reject buttons already fully support these records (they
+    // call /vendor/approve_vendor and /vendor/reject_vendor whenever a
+    // row has vendor_type), so only this list was ever missing them.
+    const { Vendor } = await import('../../model/index.js');
+    const pendingVendors = await Vendor.find({
+      vendor_type: { $in: ['owner', 'event_organizer'] },
+      is_verified: { $ne: true },
+      is_deleted: { $ne: true }
+    }).select('-password');
+
+    const pending = [...pendingAdmins.map(a => a.toObject()), ...pendingVendors.map(v => v.toObject())]
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
     return apiResponse.ok(res, pending, 'Pending organisers fetched');
   } catch (err) {
     return apiResponse.serverError(res, 'Server error', err.message);
