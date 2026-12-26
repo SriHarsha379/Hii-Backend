@@ -279,7 +279,25 @@ const createEvent = async (req, res) => {
       is_multi_day: is_multi_day === "true" || is_multi_day === true,
       about: about || "",
       ticketing_link: ticketing_link || "",
-      genre: genre ? (Array.isArray(genre) ? genre : JSON.parse(genre)) : [],
+      // FIXED (Point 6): this never flattened/deduped, unlike updateEvent's
+      // genre handling a little further down this same file — confirmed
+      // directly: every event checked (including a real one, not just test
+      // events) had genre stored as a 2-element array with the exact same
+      // JSON-stringified array repeated twice, e.g.
+      // ["[\"Punjabi\",\"Afro House\"]", "[\"Punjabi\",\"Afro House\"]"],
+      // which the admin dashboard then displayed as raw bracketed text
+      // instead of clean tags. Reused the same flatten+dedupe logic here.
+      genre: (() => {
+        if (!genre) return [];
+        try {
+          const rawGenre = Array.isArray(genre) ? genre : JSON.parse(genre);
+          const flatten = (arr) => arr.flatMap(g => {
+            if (typeof g === 'string' && g.startsWith('[')) { try { return flatten(JSON.parse(g)); } catch(e) { return []; } }
+            return typeof g === 'string' && g ? [g] : [];
+          });
+          return [...new Set(flatten(rawGenre))];
+        } catch(e) { return []; }
+      })(),
       is_recurring: is_recurring === 'true' || is_recurring === true,
       recurrence_frequency: recurrence_frequency || 'weekly',
       recurrence_days: recurrence_days ? (Array.isArray(recurrence_days) ? recurrence_days : JSON.parse(recurrence_days)) : [],
