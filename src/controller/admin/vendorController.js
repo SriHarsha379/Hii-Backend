@@ -443,7 +443,7 @@ const createVendor = async (req, res) => {
 const updateVendor = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, email, phone_number, city, state, address, landmark, password, vendor_type, contact_person, capacity, description, registration_number, tax_id, company_type, website, latitude, longitude, social_instagram, social_linkedin, social_facebook, social_youtube, resubmit_for_review } = req.body;
+    const { name, email, phone_number, city, state, address, landmark, password, vendor_type, contact_person, capacity, description, registration_number, tax_id, company_type, website, latitude, longitude, social_instagram, social_linkedin, social_facebook, social_youtube, resubmit_for_review, event_categories } = req.body;
 
     console.log('🔄 Updating vendor:', id);
     console.log('📥 Request body:', req.body);
@@ -624,6 +624,21 @@ const updateVendor = async (req, res) => {
       updates.social_youtube = social_youtube;
       changes.push(`YouTube link updated`);
       hasChanges = true;
+    }
+
+    // FIXED (Point 6): same gap as the social links above — this field
+    // had no handling in updateVendor at all, so the "Event Categories"
+    // picker never persisted a save despite having a real schema field
+    // now (see vendorModel.js).
+    if (event_categories !== undefined) {
+      const parsedCategories = Array.isArray(event_categories)
+        ? event_categories
+        : (() => { try { return JSON.parse(event_categories); } catch (e) { return []; } })();
+      if (JSON.stringify(parsedCategories) !== JSON.stringify(vendor.event_categories || [])) {
+        updates.event_categories = parsedCategories;
+        changes.push(`Event categories updated`);
+        hasChanges = true;
+      }
     }
 
     // FIXED (Event Organizer Admin, Point 3): "Send for Re-Approval" saved
