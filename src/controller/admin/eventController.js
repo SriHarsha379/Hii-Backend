@@ -856,9 +856,15 @@ const getPendingEvents = async (req, res) => {
         if (!isMainAdmin(req)) {
             return apiResponse.forbidden(res, "Only Super Admin can view pending events");
         }
+        // FIXED (Normal Admin 3, Point 2): city_id was never populated
+        // here, unlike getAllEvents — it arrived as a raw ObjectId string,
+        // so the admin dashboard's e.city_id?.city_name check always fell
+        // through to "Not set" for every pending event, regardless of
+        // whether a real city was actually set.
         const events = await Event.find({ status: 'PENDING', is_deleted: false })
             .populate('vendor_id', 'name')
             .populate('category_ids', 'category_name')
+            .populate('city_id', 'city_name')
             .sort({ createdAt: -1 })
             .lean();
         return apiResponse.ok(res, events, "Pending events fetched");
