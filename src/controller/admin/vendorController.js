@@ -668,6 +668,34 @@ const updateVendor = async (req, res) => {
 
     console.log('✅ Vendor updated successfully:', updatedVendor.email);
 
+    // FIXED (Event Organizer Admin, Point 3, continued): the actual login
+    // gate for CLUB_ADMIN/EVENT_ADMIN accounts (authController.loginAdmin)
+    // checks the linked Admin's is_active, not the Vendor's is_verified —
+    // these are two separate records. Flipping is_verified alone (above)
+    // correctly re-queues the vendor in Organiser Requests, but doesn't
+    // actually block the admin from logging back in, which is what the
+    // "Send for Re-Approval" dialog promises. Deactivate the linked Admin
+    // too, the same way a brand-new signup starts out. Looked up by
+    // vendorId first (the reliable link), falling back to organisation
+    // name match for any admin not yet linked by ID (see claimVendor).
+    if (updates.is_verified === false) {
+      try {
+        await Admin.updateMany(
+          {
+            role: { $in: ['CLUB_ADMIN', 'EVENT_ADMIN'] },
+            is_deleted: { $ne: true },
+            $or: [
+              { vendorId: updatedVendor._id },
+              { organisation: updatedVendor.name },
+            ],
+          },
+          { $set: { is_active: false } }
+        );
+      } catch (adminDeactivateErr) {
+        console.error('❌ Failed to deactivate linked admin on resubmit:', adminDeactivateErr.message);
+      }
+    }
+
     // ✅ Send update notification email
     if (changes.length > 0) {
       try {
