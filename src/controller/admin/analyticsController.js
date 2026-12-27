@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { Earning, Booking, Event, Venue, Ticket, VenueFollow } from "../../model/index.js";
+import { Earning, Booking, Event, Venue, Ticket, VenueFollow, Vendor } from "../../model/index.js";
 import apiResponse from "../../utility/apiResponse.js";
 import messages from "../../utility/messages.js";
 
@@ -141,4 +141,74 @@ const getClubOverviewStats = async (req, res) => {
   }
 };
 
-export default { getExtendedStats, getClubOverviewStats };
+
+// GET /analytics/event-organizer-overview?vendor_id=<id>
+// Powers the EVENT_ADMIN "Overview" dashboard (Event Organizer Admin PDF,
+// Point 1), requested to show: Upcoming, Active, Past, Cancelled,
+// Followers & Featured events data.
+//
+// vendor_id here is the ORGANISER's own vendor id. Events are matched by
+// organizer_vendor_id, not vendor_id — since Point 14, vendor_id is the
+// real club/venue an event is hosted at (an organiser legitimately picks
+// a different one per event), not the organiser's own account, so it can
+// no longer identify "this organiser's events" by itself. Existing events
+// created before that change were backfilled with organizer_vendor_id set
+// to their old vendor_id value (see eventModel.js), so this works
+// uniformly for events created before and after Point 14.
+//
+// Followers: an organiser has no venue of their own (unlike a club), so
+// this sums VenueFollow counts across every real club (not another
+// organiser account) the organiser's events are actually linked to via
+// vendor_id, which is exactly what that field now represents.
+const getEventOrganizerOverviewStats = async (req, res) => {
+  try {
+    const { vendor_id } = req.query;
+    if (!vendor_id) return apiResponse.badRequest(res, "vendor_id is required");
+
+    const now = new Date();
+    const today = now.toISOString().slice(0, 10);
+    const baseMatch = { organizer_vendor_id: new mongoose.Types.ObjectId(vendor_id), is_deleted: false };
+
+    const [cancelledEvents, pastEvents, activeEvents, upcomingEvents, featuredEvents, hostedVendorIds] = await Promise.all([
+      Event.countDocuments({ ...baseMatch, status: "CANCELLED" }),
+      Event.countDocuments({ ...baseMatch, status: "ACTIVE", end_date: { $lt: today } }),
+      Event.countDocuments({ ...baseMatch, status: "ACTIVE", start_date: { $lte: today }, end_date: { $gte: today } }),
+      // Not-yet-started events, approved or still awaiting Super Admin
+      // approval — neither has happened yet, so both count as upcoming.
+      Event.countDocuments({ ...baseMatch, status: { $in: ["ACTIVE", "PENDING"] }, start_date: { $gt: today } }),
+      Event.countDocuments({
+        ...baseMatch,
+        is_featured: true,
+        $or: [{ featured_until: null }, { featured_until: { $gte: now } }],
+      }),
+      Event.distinct("vendor_id", baseMatch),
+    ]);
+
+    const realClubs = await Vendor.find({ _id: { $in: hostedVendorIds }, vendor_type: { $ne: "event_organizer" } }).select("_id").lean();
+    const realClubIds = realClubs.map((c) => c._id);
+    const venues = realClubIds.length
+      ? await Venue.find({ vendor_id: { $in: realClubIds }, is_deleted: { $ne: true } }).select("_id").lean()
+      : [];
+    const followers = venues.length
+      ? await VenueFollow.countDocuments({ venue_id: { $in: venues.map((v) => v._id) }, is_active: true })
+      : 0;
+
+    return apiResponse.ok(
+      res,
+      {
+        upcomingEvents,
+        activeEvents,
+        pastEvents,
+        cancelledEvents,
+        featuredEvents,
+        followers,
+      },
+      messages.SUCCESS
+    );
+  } catch (err) {
+    console.error(err);
+    return apiResponse.serverError(res, messages.SERVER_ERROR, err.message);
+  }
+};
+
+export default { getExtendedStats, getClubOverviewStats, getEventOrganizerOverviewStats };

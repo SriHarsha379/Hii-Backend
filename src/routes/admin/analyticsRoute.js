@@ -6,5 +6,6 @@ const route = express.Router();
 
 route.get("/extended", allowAdminOrVendor, analyticsController.getExtendedStats);
 route.get("/club-overview", allowAdminOrVendor, analyticsController.getClubOverviewStats);
+route.get("/event-organizer-overview", allowAdminOrVendor, analyticsController.getEventOrganizerOverviewStats);
 
 export default route;
