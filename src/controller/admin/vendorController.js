@@ -419,7 +419,7 @@ const createVendor = async (req, res) => {
 const updateVendor = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, email, phone_number, city, state, address, landmark, password, vendor_type, contact_person, capacity, description, registration_number, tax_id, company_type, website, latitude, longitude } = req.body;
+    const { name, email, phone_number, city, state, address, landmark, password, vendor_type, contact_person, capacity, description, registration_number, tax_id, company_type, website, latitude, longitude, social_instagram, social_linkedin, social_facebook, social_youtube, resubmit_for_review } = req.body;
 
     console.log('🔄 Updating vendor:', id);
     console.log('📥 Request body:', req.body);
@@ -575,6 +575,47 @@ const updateVendor = async (req, res) => {
       updates.website = website;
       changes.push(`Website updated`);
       hasChanges = true;
+    }
+
+    // FIXED: these were collected on every Company Profile / Account
+    // Settings save but never read from req.body in this function (they
+    // were only ever applied at signup, in createVendor) — so editing
+    // social links after signup silently did nothing.
+    if (social_instagram !== undefined && social_instagram !== vendor.social_instagram) {
+      updates.social_instagram = social_instagram;
+      changes.push(`Instagram link updated`);
+      hasChanges = true;
+    }
+    if (social_linkedin !== undefined && social_linkedin !== vendor.social_linkedin) {
+      updates.social_linkedin = social_linkedin;
+      changes.push(`LinkedIn link updated`);
+      hasChanges = true;
+    }
+    if (social_facebook !== undefined && social_facebook !== vendor.social_facebook) {
+      updates.social_facebook = social_facebook;
+      changes.push(`Facebook link updated`);
+      hasChanges = true;
+    }
+    if (social_youtube !== undefined && social_youtube !== vendor.social_youtube) {
+      updates.social_youtube = social_youtube;
+      changes.push(`YouTube link updated`);
+      hasChanges = true;
+    }
+
+    // FIXED (Event Organizer Admin, Point 3): "Send for Re-Approval" saved
+    // the edited fields but never actually flagged the account for
+    // re-review, despite the confirmation dialog implying it would. This
+    // flag can only ever push is_verified to false (resubmitting for
+    // review) — it can never set it to true, which stays Super Admin-only
+    // via the existing approve_vendor endpoint, so a vendor can't
+    // self-approve by sending is_verified directly (that field isn't even
+    // read from req.body here).
+    if (resubmit_for_review === true || resubmit_for_review === 'true') {
+      if (vendor.is_verified !== false) {
+        updates.is_verified = false;
+        changes.push(`Resubmitted for Super Admin review`);
+        hasChanges = true;
+      }
     }
 
     // Location coordinates — from AccountSettings LocationPicker
