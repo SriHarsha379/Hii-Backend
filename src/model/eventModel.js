@@ -10,6 +10,26 @@ const EventSchema = new mongoose.Schema(
       required: true
     },
 
+    // FIXED (Event Organizer Admin, Point 14 follow-up): before Point 14,
+    // vendor_id doubled as both "which club/venue this event is at" and
+    // "which event-organizer account created it" — an Event Organizer
+    // could only ever pick their own account here, so the two concepts
+    // were accidentally the same value. Point 14 let organizers pick a
+    // real partner club as the venue instead, which is what vendor_id is
+    // actually meant to represent, but broke ownership: manageableVendorIds
+    // only ever contains an organizer's own vendor id, so a newly-created
+    // event (vendor_id = the real club, not their own account) could no
+    // longer be found as "my event" — createEvent's own ownership check
+    // would reject the request outright, and any that got through would
+    // vanish from the organizer's own Events list and Overview. This field
+    // tracks the actual organizer separately from the venue, so ownership
+    // can be checked correctly regardless of which club the event is at.
+    organizer_vendor_id: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Vendor",
+      default: null,
+    },
+
     venue_name: { type: String, required: true, trim: true },
     venue_image: { type: String, required: true },
 

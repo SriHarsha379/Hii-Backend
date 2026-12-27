@@ -2,7 +2,7 @@
 import { Event, Category, Vendor, Venue } from "../../model/index.js";
 import apiResponse from "../../utility/apiResponse.js";
 import messages from "../../utility/messages.js";
-import { manageableVendorIds, ownershipFilter, isMainAdmin } from "../../utility/adminScope.js";
+import { manageableVendorIds, ownershipFilter, eventOwnershipFilter, isMainAdmin } from "../../utility/adminScope.js";
 
 
 // ---------------- CREATE EVENT ------------------
@@ -13,10 +13,18 @@ const createEvent = async (req, res) => {
     // this route (allowAdminOrVendor), an admin must specify which
     // club/organiser the event belongs to via `vendor_id` in the body.
     const vendorId = req.vendor ? req.vendor._id : req.body.vendor_id;
+    // FIXED (Point 14 follow-up): this correctly restricts a CLUB_ADMIN to
+    // their own club, but EVENT_ADMIN is a different case — Point 14
+    // intentionally lets them pick any real partner club as the venue
+    // here, not just their own account, so this restriction must not
+    // apply to them. Their actual ownership of the event is tracked via
+    // organizer_vendor_id instead (set below), not by what they're
+    // allowed to put in vendor_id.
+    const isEventAdminCreator = req.user?.role === 'EVENT_ADMIN';
     {
-      // Club / event admins may only create for their own club.
+      // Club admins may only create for their own club.
       const allowed = await manageableVendorIds(req);
-      if (vendorId && allowed && !allowed.map(String).includes(String(vendorId))) {
+      if (vendorId && allowed && !isEventAdminCreator && !allowed.map(String).includes(String(vendorId))) {
         return apiResponse.forbidden(res, messages.FORBIDDEN);
       }
     }
@@ -264,6 +272,10 @@ const createEvent = async (req, res) => {
 
     const newEvent = await Event.create({
       vendor_id: vendorId,
+      // FIXED (Point 14 follow-up): see eventModel.js and adminScope.js's
+      // eventOwnershipFilter for why this needs to be tracked separately
+      // from vendor_id now.
+      organizer_vendor_id: isEventAdminCreator ? req.user.vendorId : null,
       capacity: capacity || null,
       venue_name,
       venue_image,
@@ -333,7 +345,7 @@ const updateEvent = async (req, res) => {
 
     // Vendors can only edit their own events; admins can edit any event.
     // Main admins: any; club / event admins and vendors: only their own.
-    const lookupFilter = { _id: id, is_deleted: false, ...(await ownershipFilter(req)) };
+    const lookupFilter = { _id: id, is_deleted: false, ...(await eventOwnershipFilter(req)) };
 
     const eventExists = await Event.findOne(lookupFilter);
 
@@ -641,7 +653,7 @@ const getAllEvents = async (req, res) => {
     // returned to every logged-in admin regardless of role. ownershipFilter
     // already handles both auth paths correctly (used elsewhere in this
     // same file, e.g. updateEvent) — just wasn't applied here.
-    const query = { is_deleted: false, ...(await ownershipFilter(req)) };
+    const query = { is_deleted: false, ...(await eventOwnershipFilter(req)) };
 
     const events = await Event.find(query)
       .populate("category_ids", "category_name")
@@ -763,7 +775,10 @@ const deleteEvent = async (req, res) => {
   try {
     // Vendors can only delete their own events; admins can delete any event.
     // Main admins: any; club / event admins and vendors: only their own.
-    const lookupFilter = { _id: req.params.id, ...(await ownershipFilter(req)) };
+    // FIXED (Point 14 follow-up): same reasoning as updateEvent/getAllEvents
+    // above — an Event Organizer's own events may have vendor_id set to a
+    // real club, not their own account, since Point 14.
+    const lookupFilter = { _id: req.params.id, ...(await eventOwnershipFilter(req)) };
 
     const deletedEvent = await Event.findOneAndUpdate(
       lookupFilter,

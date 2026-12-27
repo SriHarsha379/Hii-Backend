@@ -51,6 +51,24 @@ export const ownershipFilter = async (req) => {
   return ids === null ? {} : { vendor_id: { $in: ids } };
 };
 
+// FIXED (Event Organizer Admin, Point 14 follow-up): Events specifically
+// need a different ownership rule than ownershipFilter above. For every
+// other resource, vendor_id IS the caller's own account. For events,
+// Point 14 made vendor_id mean "which club/venue", which an Event
+// Organizer legitimately picks from a list of real clubs that are NOT
+// their own account — so vendor_id alone can no longer identify "my
+// events" for them. organizer_vendor_id (see eventModel.js) tracks the
+// actual organizer separately; this matches on EITHER field, so both
+// older events (vendor_id was the organizer's own account, before Point
+// 14) and newer ones (organizer_vendor_id set, vendor_id is a real club)
+// are found. Harmless for CLUB_ADMIN/vendor callers, whose events only
+// ever match on vendor_id anyway.
+export const eventOwnershipFilter = async (req) => {
+  const ids = await manageableVendorIds(req);
+  if (ids === null) return {};
+  return { $or: [{ vendor_id: { $in: ids } }, { organizer_vendor_id: { $in: ids } }] };
+};
+
 /** Is some club / event admin already linked to this vendor? */
 export const isVendorClaimed = async (vendor) => {
   if (!vendor) return false;
