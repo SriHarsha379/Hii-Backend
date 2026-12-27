@@ -890,10 +890,20 @@ const rejectOrganiser = async (req, res) => {
 
 const getPendingOrganisers = async (req, res) => {
   try {
+    // FIXED (Event Organizer Admin, Point 2): Signup.tsx creates a bare,
+    // "organisation-less" Admin record immediately on the quick
+    // registration page, then logs the person straight into the fuller
+    // onboarding wizard to finish setup. That bare record showed up here
+    // for approval right away, even before the person had entered any
+    // company details — producing two separate pending requests for one
+    // real signup once they finished onboarding (a second, richer Vendor
+    // record gets created at that point too). Only surface the Admin
+    // record once setup is actually complete (organisation is set).
     const pendingAdmins = await Admin.find({
       role: { $in: ['CLUB_ADMIN', 'EVENT_ADMIN'] },
       is_deleted: { $ne: true },
-      is_active: { $ne: true }
+      is_active: { $ne: true },
+      organisation: { $exists: true, $nin: [null, ''] }
     }).select('-password');
 
     // FIXED: new organiser signups going through the onboarding flow (OTP
