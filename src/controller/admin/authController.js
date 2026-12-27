@@ -915,11 +915,14 @@ const getPendingOrganisers = async (req, res) => {
     // call /vendor/approve_vendor and /vendor/reject_vendor whenever a
     // row has vendor_type), so only this list was ever missing them.
     const { Vendor } = await import('../../model/index.js');
+    // FIXED (Point 2, second half): location always showed "Not set" for
+    // pending organisers — city was never populated here, so the
+    // dashboard's v.city?.city_name check always fell through.
     const pendingVendors = await Vendor.find({
       vendor_type: { $in: ['owner', 'event_organizer'] },
       is_verified: { $ne: true },
       is_deleted: { $ne: true }
-    }).select('-password');
+    }).select('-password').populate('city', 'city_name');
 
     const pending = [...pendingAdmins.map(a => a.toObject()), ...pendingVendors.map(v => v.toObject())]
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
