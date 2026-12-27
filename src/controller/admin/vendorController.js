@@ -145,6 +145,30 @@ const approveVendor = async (req, res) => {
       { new: true, runValidators: false }
     );
 
+    // FIXED: this only ever reactivated the Vendor (is_verified), never
+    // the linked Admin account's is_active — confirmed directly: approving
+    // an organiser that had been deactivated (either by this same
+    // approval flow never having run yet, or by the "Send for
+    // Re-Approval" resubmit flow, which now correctly deactivates the
+    // Admin) left them permanently unable to log in even after approval,
+    // since the real login gate (authController.loginAdmin) checks
+    // Admin.is_active, not Vendor.is_verified.
+    try {
+      await Admin.updateMany(
+        {
+          role: { $in: ['CLUB_ADMIN', 'EVENT_ADMIN'] },
+          is_deleted: { $ne: true },
+          $or: [
+            { vendorId: vendor._id },
+            { organisation: vendor.name },
+          ],
+        },
+        { $set: { is_active: true } }
+      );
+    } catch (adminReactivateErr) {
+      console.error('❌ Failed to reactivate linked admin on approval:', adminReactivateErr.message);
+    }
+
     await logActivity(req, {
       action: "UPDATE",
       resource: "Vendor",
