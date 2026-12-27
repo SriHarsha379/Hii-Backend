@@ -105,6 +105,13 @@ const VendorSchema = new mongoose.Schema(
     social_facebook:  { type: String, default: "" },
     social_youtube:   { type: String, default: "" },
 
+    // FIXED (Event Organizer Admin, Point 6): the "Event Categories" tag
+    // picker in Account Settings (Nightlife, Concerts, Festivals, etc.,
+    // plus custom ones added via NicheInput) had no schema field to save
+    // into at all, so toggling or adding categories there and clicking
+    // Save Changes never persisted anything.
+    event_categories: { type: [String], default: [] },
+
     password: {
       type: String,
       required: true,
