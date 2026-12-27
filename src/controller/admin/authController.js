@@ -899,11 +899,23 @@ const getPendingOrganisers = async (req, res) => {
     // real signup once they finished onboarding (a second, richer Vendor
     // record gets created at that point too). Only surface the Admin
     // record once setup is actually complete (organisation is set).
+    // FIXED: once onboarding links an Admin to its Vendor record
+    // (vendorId set), that Vendor is the live, authoritative source of
+    // company details — confirmed directly: resubmitting an onboarded
+    // organiser for re-review (is_verified: false on the Vendor,
+    // is_active: false on the linked Admin — see "Send for
+    // Re-Approval") produced two separate cards for the same real
+    // account here, one from each record, with the Admin's card showing
+    // stale data (its own name/phone/location, never kept in sync after
+    // onboarding, instead of the organisation/company profile). Once
+    // vendorId is set, only the Vendor entry below should represent this
+    // organiser.
     const pendingAdmins = await Admin.find({
       role: { $in: ['CLUB_ADMIN', 'EVENT_ADMIN'] },
       is_deleted: { $ne: true },
       is_active: { $ne: true },
-      organisation: { $exists: true, $nin: [null, ''] }
+      organisation: { $exists: true, $nin: [null, ''] },
+      vendorId: null,
     }).select('-password');
 
     // FIXED: new organiser signups going through the onboarding flow (OTP
