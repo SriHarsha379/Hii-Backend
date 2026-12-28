@@ -356,8 +356,11 @@ const updateAdminProfile = async (req, res) => {
     }
 
     if (name && name !== data.name) updateData.name = name;
-    // FIX: phone was destructured but never written to updateData
-    if (phone && phone !== data.phone) updateData.phone = phone;
+    // FIXED (Final Admin Update, Point 1I): wrote to a field called
+    // "phone", but the real Admin schema field is "phone_number" — this
+    // silently did nothing on every save, since Mongoose drops fields
+    // not defined in the schema by default.
+    if (phone && phone !== data.phone_number) updateData.phone_number = phone;
 
     // ✅ Image comparison
     if (req.file) {
