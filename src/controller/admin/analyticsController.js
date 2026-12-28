@@ -169,13 +169,20 @@ const getEventOrganizerOverviewStats = async (req, res) => {
     const today = now.toISOString().slice(0, 10);
     const baseMatch = { organizer_vendor_id: new mongoose.Types.ObjectId(vendor_id), is_deleted: false };
 
-    const [cancelledEvents, pastEvents, activeEvents, upcomingEvents, featuredEvents, hostedVendorIds] = await Promise.all([
+    // FIXED (Final Admin Update, Point 1B): "Active" (currently ongoing
+    // by date) and "Upcoming" (not yet started) always reported the same
+    // thing in practice, since real events here are single-day/short —
+    // a separate "Active" bucket just duplicated Upcoming. What was
+    // actually wanted as "Active/Live" is Featured events, which already
+    // exists as its own stat, so the separate activeEvents bucket is
+    // dropped rather than kept as a confusing duplicate.
+    const [cancelledEvents, pastEvents, upcomingEvents, featuredEvents, hostedVendorIds] = await Promise.all([
       Event.countDocuments({ ...baseMatch, status: "CANCELLED" }),
       Event.countDocuments({ ...baseMatch, status: "ACTIVE", end_date: { $lt: today } }),
-      Event.countDocuments({ ...baseMatch, status: "ACTIVE", start_date: { $lte: today }, end_date: { $gte: today } }),
-      // Not-yet-started events, approved or still awaiting Super Admin
-      // approval — neither has happened yet, so both count as upcoming.
-      Event.countDocuments({ ...baseMatch, status: { $in: ["ACTIVE", "PENDING"] }, start_date: { $gt: today } }),
+      // Not-yet-started or currently ongoing events, approved or still
+      // awaiting Super Admin approval — none of these have fully
+      // finished yet, so all count as upcoming.
+      Event.countDocuments({ ...baseMatch, status: { $in: ["ACTIVE", "PENDING"] }, end_date: { $gte: today } }),
       Event.countDocuments({
         ...baseMatch,
         is_featured: true,
@@ -197,7 +204,6 @@ const getEventOrganizerOverviewStats = async (req, res) => {
       res,
       {
         upcomingEvents,
-        activeEvents,
         pastEvents,
         cancelledEvents,
         featuredEvents,
