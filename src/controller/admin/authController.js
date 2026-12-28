@@ -97,6 +97,10 @@ return apiResponse.ok(
     organisation: admin.organisation,
     vendorId,
     avatar: admin.profile_image || null,
+    // FIXED (Final Admin Update, Point 1I): Contact Number in Account
+    // Settings had no way to even show the saved value, since the
+    // session's own user object never carried it in the first place.
+    phone_number: admin.phone_number || '',
   },
   "Login successful"
 );
@@ -234,6 +238,7 @@ const verifyTwoFactorLogin = async (req, res) => {
         organisation: admin.organisation,
         vendorId,
         avatar: admin.profile_image || null,
+        phone_number: admin.phone_number || '',
       },
       "Login successful"
     );
