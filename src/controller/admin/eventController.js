@@ -904,10 +904,20 @@ const cancelEvent = async (req, res) => {
     const event = await Event.findById(id);
     if (!event) return apiResponse.notFoundResponse(res, "Event not found");
 
+    // FIXED (Final Admin Update, Point 1A): checked only vendor_id, same
+    // assumption as the other ownership checks fixed earlier for
+    // createEvent/updateEvent/getAllEvents/deleteEvent — since Point 14,
+    // an Event Organizer's own events have vendor_id set to the real
+    // club they're hosted at, not the organiser's own account, so this
+    // always returned FORBIDDEN for any event an organiser created after
+    // that change. Matches on organizer_vendor_id too, same as
+    // eventOwnershipFilter.
     if (!isMainAdmin(req)) {
       const allowed = await manageableVendorIds(req);
       const eventVendorId = String(event.vendor_id || '');
-      if (!allowed || !allowed.map(String).includes(eventVendorId)) {
+      const organizerVendorId = String(event.organizer_vendor_id || '');
+      const isOwned = allowed && (allowed.map(String).includes(eventVendorId) || allowed.map(String).includes(organizerVendorId));
+      if (!isOwned) {
         return apiResponse.forbidden(res, "You can only cancel your own events");
       }
     }
