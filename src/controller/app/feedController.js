@@ -44,6 +44,9 @@ const getHomeData = async (req, res) => {
             type: "ad",
             ad_id: ads[adIndex]._id,
             link_url: ads[adIndex].link_url || null,
+            // Final Admin Update, Module 4, Point D: how long the ad
+            // should stay on screen per view, manually set by the admin.
+            display_duration_seconds: ads[adIndex].display_duration_seconds ?? 5,
           };
 
           // ✅ SAME KEY AS ORIGINAL RESPONSE

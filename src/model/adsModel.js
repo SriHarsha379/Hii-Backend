@@ -43,6 +43,14 @@ const AdSchema = new mongoose.Schema(
         expiry_date: {
             type: Date, // ✅ new field
         },
+        // Final Admin Update, Module 4, Point D: how long the ad stays on
+        // screen per view when shown in the app (distinct from
+        // start_date/expiry_date, which are the campaign's calendar
+        // range). Manually settable from the admin's Schedule section.
+        display_duration_seconds: {
+            type: Number,
+            default: 5,
+        },
         is_deleted: {
             type: Boolean,
             default: false

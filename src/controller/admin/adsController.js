@@ -6,7 +6,7 @@ import logActivity from "../../utility/activityLogger.js";
 /* ================= CREATE AD ================= */
 const createAd = async (req, res) => {
     try {
-        const { expiry_date, start_date, link_url, video_width, video_height, ad_name, target_city } = req.body;
+        const { expiry_date, start_date, link_url, video_width, video_height, ad_name, target_city, display_duration_seconds } = req.body;
         const ad_image = req.files?.ad_image?.[0]?.filename;
         const ad_video = req.files?.ad_video?.[0]?.filename;
 
@@ -38,7 +38,8 @@ const createAd = async (req, res) => {
             expiry_date: expiry_date || null,
             start_date: start_date || null,
             ad_name: ad_name || null,
-            target_city: target_city || 'ALL'
+            target_city: target_city || 'ALL',
+            display_duration_seconds: display_duration_seconds ? Number(display_duration_seconds) : 5,
         });
 
         await ad.save();
@@ -70,7 +71,7 @@ const getAds = async (req, res) => {
 const updateAd = async (req, res) => {
     try {
         const { id } = req.params;
-        const { expiry_date, start_date, link_url, video_width, video_height, ad_name, target_city } = req.body;
+        const { expiry_date, start_date, link_url, video_width, video_height, ad_name, target_city, display_duration_seconds } = req.body;
 
         const ad_image = req.files?.ad_image?.[0]?.filename;
         const ad_video = req.files?.ad_video?.[0]?.filename;
@@ -128,6 +129,10 @@ const updateAd = async (req, res) => {
 
         if (target_city !== undefined) {
             ad.target_city = target_city || 'ALL';
+        }
+
+        if (display_duration_seconds !== undefined) {
+            ad.display_duration_seconds = Number(display_duration_seconds) || 5;
         }
 
         await ad.save();
