@@ -66,6 +66,23 @@ const VendorSchema = new mongoose.Schema(
       default: null,
     },
 
+    // Final Update 2, Normal/SA Edit Organization: an Event Organization
+    // has no Venue document (those fields only exist there), so these
+    // showed as permanently "Not set" in its Preview with no way to
+    // change them from the Edit Organization form either.
+    open_days: {
+      type: [String],
+      default: [],
+    },
+    start_time: {
+      type: String,
+      default: "",
+    },
+    end_time: {
+      type: String,
+      default: "",
+    },
+
     description: {
       type: String,
       default: "",
