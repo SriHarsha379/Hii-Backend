@@ -443,7 +443,7 @@ const createVendor = async (req, res) => {
 const updateVendor = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, email, phone_number, city, state, address, landmark, password, vendor_type, contact_person, capacity, description, registration_number, tax_id, company_type, website, latitude, longitude, social_instagram, social_linkedin, social_facebook, social_youtube, resubmit_for_review, event_categories } = req.body;
+    const { name, email, phone_number, city, state, address, landmark, password, vendor_type, contact_person, capacity, description, registration_number, tax_id, company_type, website, latitude, longitude, social_instagram, social_linkedin, social_facebook, social_youtube, resubmit_for_review, event_categories, open_days, start_time, end_time } = req.body;
 
     console.log('🔄 Updating vendor:', id);
     console.log('📥 Request body:', req.body);
@@ -560,6 +560,19 @@ const updateVendor = async (req, res) => {
       changes.push(`Address updated`);
       hasChanges = true;
     }
+
+    // Final Update 2, Normal/SA Edit Organization: an Event Organization
+    // has no Venue document, so these previously had nowhere to be saved.
+    if (open_days !== undefined) {
+      try {
+        updates.open_days = typeof open_days === 'string' ? JSON.parse(open_days) : open_days;
+      } catch {
+        updates.open_days = Array.isArray(open_days) ? open_days : [];
+      }
+      hasChanges = true;
+    }
+    if (start_time !== undefined) { updates.start_time = start_time; hasChanges = true; }
+    if (end_time !== undefined) { updates.end_time = end_time; hasChanges = true; }
     if (landmark !== undefined && landmark !== vendor.landmark) {
       updates.landmark = landmark;
       changes.push(`Landmark updated`);
